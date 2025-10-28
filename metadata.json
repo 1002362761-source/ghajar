@@ -1,0 +1,5 @@
+{
+  "name": "ghajar",
+  "description": "A dual-purpose dashboard for managing and displaying real-time operational messages. It features a password-protected control panel and public display screens that update automatically.",
+  "requestFramePermissions": []
+}
