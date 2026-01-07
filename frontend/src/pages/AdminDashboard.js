@@ -851,16 +851,48 @@ const AdminDashboard = () => {
                       <Table>
                         <TableHeader>
                           <TableRow>
-                            <TableHead>מספר אישור</TableHead>
-                            <TableHead>שם התושב</TableHead>
+                            <TableHead 
+                              className="cursor-pointer hover:bg-slate-100"
+                              onClick={() => sortCertificates("certificate_number")}
+                            >
+                              <div className="flex items-center gap-1">
+                                מספר אישור
+                                <ArrowUpDown className="h-3 w-3" />
+                              </div>
+                            </TableHead>
+                            <TableHead 
+                              className="cursor-pointer hover:bg-slate-100"
+                              onClick={() => sortCertificates("resident_name")}
+                            >
+                              <div className="flex items-center gap-1">
+                                שם התושב
+                                <ArrowUpDown className="h-3 w-3" />
+                              </div>
+                            </TableHead>
                             <TableHead>תעודת זהות</TableHead>
-                            <TableHead>תאריך הנפקה</TableHead>
-                            <TableHead>אושר ע&quot;י</TableHead>
+                            <TableHead 
+                              className="cursor-pointer hover:bg-slate-100"
+                              onClick={() => sortCertificates("processed_at")}
+                            >
+                              <div className="flex items-center gap-1">
+                                תאריך הנפקה
+                                <ArrowUpDown className="h-3 w-3" />
+                              </div>
+                            </TableHead>
+                            <TableHead 
+                              className="cursor-pointer hover:bg-slate-100"
+                              onClick={() => sortCertificates("processed_by_name")}
+                            >
+                              <div className="flex items-center gap-1">
+                                אושר ע&quot;י
+                                <ArrowUpDown className="h-3 w-3" />
+                              </div>
+                            </TableHead>
                             <TableHead>פעולות</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
-                          {certificates.map((cert) => (
+                          {getSortedCertificates().map((cert) => (
                             <TableRow key={cert.id}>
                               <TableCell className="font-medium text-teal-700">
                                 {cert.certificate_number}
@@ -904,9 +936,171 @@ const AdminDashboard = () => {
                 </CardContent>
               </Card>
             </TabsContent>
+
+            {/* Reports & Year Transition Tab */}
+            <TabsContent value="reports">
+              <div className="grid gap-6">
+                {/* Clerk Statistics Card */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Users className="h-5 w-5" />
+                      סטטיסטיקות לפי עובד
+                    </CardTitle>
+                    <CardDescription>כמה אישורים הנפיק כל עובד</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {clerkStats.length === 0 ? (
+                      <p className="text-slate-500 text-center py-4">אין נתונים זמינים</p>
+                    ) : (
+                      <div className="overflow-x-auto">
+                        <Table>
+                          <TableHeader>
+                            <TableRow>
+                              <TableHead>שם העובד</TableHead>
+                              <TableHead>מספר אישורים</TableHead>
+                              <TableHead>אישור אחרון</TableHead>
+                            </TableRow>
+                          </TableHeader>
+                          <TableBody>
+                            {clerkStats.map((stat) => (
+                              <TableRow key={stat._id}>
+                                <TableCell className="font-medium">{stat.clerk_name || "לא ידוע"}</TableCell>
+                                <TableCell>
+                                  <Badge variant="secondary" className="bg-teal-100 text-teal-800">
+                                    {stat.count} אישורים
+                                  </Badge>
+                                </TableCell>
+                                <TableCell>
+                                  {stat.last_approval 
+                                    ? new Date(stat.last_approval).toLocaleDateString('he-IL')
+                                    : "-"}
+                                </TableCell>
+                              </TableRow>
+                            ))}
+                          </TableBody>
+                        </Table>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Export Reports Card */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Download className="h-5 w-5" />
+                      ייצוא דוחות
+                    </CardTitle>
+                    <CardDescription>ייצוא אישורים לקובץ Excel</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+                      <div className="space-y-2">
+                        <Label>מתאריך</Label>
+                        <Input
+                          type="date"
+                          value={reportStartDate}
+                          onChange={(e) => setReportStartDate(e.target.value)}
+                          data-testid="report-start-date"
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label>עד תאריך</Label>
+                        <Input
+                          type="date"
+                          value={reportEndDate}
+                          onChange={(e) => setReportEndDate(e.target.value)}
+                          data-testid="report-end-date"
+                        />
+                      </div>
+                      <Button onClick={handleExportExcel} className="bg-emerald-600 hover:bg-emerald-700" data-testid="export-excel-btn">
+                        <Download className="h-4 w-4 ml-2" />
+                        ייצוא ל-Excel
+                      </Button>
+                    </div>
+                  </CardContent>
+                </Card>
+
+                {/* Year Transition Card */}
+                <Card className="border-amber-200 bg-amber-50">
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2 text-amber-800">
+                      <Calendar className="h-5 w-5" />
+                      מעבר שנה
+                    </CardTitle>
+                    <CardDescription className="text-amber-700">
+                      התחלת מספור אישורים מחדש לשנה הבאה
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-4">
+                      {/* Year Sequences List */}
+                      {yearSequences.length > 0 && (
+                        <div className="bg-white rounded-lg p-4 border border-amber-200">
+                          <h4 className="font-medium mb-2">היסטוריית מספור:</h4>
+                          <div className="flex flex-wrap gap-2">
+                            {yearSequences.map((seq) => (
+                              <Badge key={seq.year} variant="outline" className="bg-white">
+                                שנת {seq.year}: {seq.count} אישורים
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      
+                      <div className="flex items-center justify-between">
+                        <div>
+                          <p className="text-sm text-amber-700">
+                            לחיצה על הכפתור תיצור רצף מספור חדש לשנה הבאה.
+                          </p>
+                          <p className="text-xs text-amber-600 mt-1">
+                            האישורים יתחילו מחדש ממספר 1/{new Date().getFullYear() + 1}
+                          </p>
+                        </div>
+                        <Button 
+                          onClick={() => setShowYearTransitionDialog(true)}
+                          className="bg-amber-600 hover:bg-amber-700"
+                          data-testid="year-transition-btn"
+                        >
+                          <RefreshCw className="h-4 w-4 ml-2" />
+                          מעבר לשנה {new Date().getFullYear() + 1}
+                        </Button>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              </div>
+            </TabsContent>
           </Tabs>
         </motion.div>
       </main>
+
+      {/* Year Transition Confirmation Dialog */}
+      <AlertDialog open={showYearTransitionDialog} onOpenChange={setShowYearTransitionDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>אישור מעבר שנה</AlertDialogTitle>
+            <AlertDialogDescription>
+              האם אתה בטוח שברצונך לבצע מעבר לשנת {new Date().getFullYear() + 1}?
+              <br /><br />
+              פעולה זו תיצור רצף מספור חדש והאישורים החדשים יתחילו מ-1/{new Date().getFullYear() + 1}.
+              <br /><br />
+              <strong>שים לב:</strong> פעולה זו אינה ניתנת לביטול.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>ביטול</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-amber-600 hover:bg-amber-700"
+              onClick={handleYearTransition}
+              data-testid="confirm-year-transition-btn"
+            >
+              אישור מעבר שנה
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {/* Add Employee Dialog */}
       <Dialog open={showAddEmployee} onOpenChange={setShowAddEmployee}>
