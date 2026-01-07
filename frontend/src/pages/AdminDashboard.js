@@ -1019,6 +1019,140 @@ const AdminDashboard = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Edit Employee Dialog */}
+      <Dialog open={showEditEmployeeDialog} onOpenChange={setShowEditEmployeeDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>עריכת פרטי עובד</DialogTitle>
+            <DialogDescription>
+              עדכון פרטי העובד במערכת
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleUpdateEmployee} className="space-y-4">
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit_full_name">שם מלא</Label>
+                <Input
+                  id="edit_full_name"
+                  data-testid="edit-employee-name-input"
+                  value={editingEmployee.full_name}
+                  onChange={(e) => setEditingEmployee(prev => ({ ...prev, full_name: e.target.value }))}
+                  required
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit_phone">טלפון</Label>
+                <Input
+                  id="edit_phone"
+                  data-testid="edit-employee-phone-input"
+                  value={editingEmployee.phone}
+                  onChange={(e) => setEditingEmployee(prev => ({ ...prev, phone: e.target.value }))}
+                  required
+                  dir="ltr"
+                />
+              </div>
+            </div>
+            
+            <div className="grid grid-cols-2 gap-4">
+              <div className="space-y-2">
+                <Label htmlFor="edit_email">אימייל</Label>
+                <Input
+                  id="edit_email"
+                  data-testid="edit-employee-email-input"
+                  type="email"
+                  value={editingEmployee.email}
+                  onChange={(e) => setEditingEmployee(prev => ({ ...prev, email: e.target.value }))}
+                  dir="ltr"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit_role">תפקיד</Label>
+                <Select
+                  value={editingEmployee.role}
+                  onValueChange={(value) => setEditingEmployee(prev => ({ ...prev, role: value }))}
+                >
+                  <SelectTrigger data-testid="edit-employee-role-select">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="clerk">פקיד</SelectItem>
+                    <SelectItem value="admin">מנהל</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            
+            <div className="space-y-2">
+              <Label htmlFor="edit_password">סיסמה חדשה (השאר ריק אם אין שינוי)</Label>
+              <Input
+                id="edit_password"
+                data-testid="edit-employee-password-input"
+                type="password"
+                value={editingEmployee.password}
+                onChange={(e) => setEditingEmployee(prev => ({ ...prev, password: e.target.value }))}
+                placeholder="הזן סיסמה חדשה אם רוצה לשנות"
+                dir="ltr"
+              />
+            </div>
+            
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setShowEditEmployeeDialog(false)}>
+                ביטול
+              </Button>
+              <Button type="submit" data-testid="save-employee-btn">
+                שמירה
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Employee Confirmation Dialog */}
+      <AlertDialog open={showDeleteConfirm} onOpenChange={setShowDeleteConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>האם אתה בטוח?</AlertDialogTitle>
+            <AlertDialogDescription>
+              פעולה זו תמחק את העובד <strong>{employeeToDelete?.full_name}</strong> מהמערכת. 
+              לא ניתן לבטל פעולה זו.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>ביטול</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-600 hover:bg-red-700"
+              onClick={() => handleDeleteEmployee(employeeToDelete?.id)}
+              data-testid="confirm-delete-employee-btn"
+            >
+              מחיקה
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      {/* Delete Certificate Confirmation Dialog */}
+      <AlertDialog open={showDeleteCertConfirm} onOpenChange={setShowDeleteCertConfirm}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>האם אתה בטוח?</AlertDialogTitle>
+            <AlertDialogDescription>
+              פעולה זו תמחק את אישור מספר <strong>{certToDelete?.certificate_number}</strong> עבור {certToDelete?.resident_name}. 
+              לא ניתן לבטל פעולה זו.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>ביטול</AlertDialogCancel>
+            <AlertDialogAction
+              className="bg-red-600 hover:bg-red-700"
+              onClick={() => handleDeleteCertificate(certToDelete?.id)}
+              data-testid="confirm-delete-cert-btn"
+            >
+              מחיקה
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };
