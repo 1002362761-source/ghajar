@@ -443,8 +443,8 @@ async def get_stats(user: dict = Depends(require_admin)):
 
 # ============== CERTIFICATE PDF ==============
 
-def generate_certificate_html(request: dict) -> str:
-    """Generate HTML template for certificate that matches the original document"""
+def generate_certificate_html(request: dict, clerk_signature: str = None, council_stamp: str = None) -> str:
+    """Generate HTML template for certificate that matches the original document - fits on one A4 page"""
     
     # Checkbox helper
     def checkbox(checked):
@@ -459,6 +459,12 @@ def generate_certificate_html(request: dict) -> str:
     other_details = request.get('other_details') or '_______________'
     processed_by_name = request.get('processed_by_name', '')
     
+    # Signature and stamp HTML
+    signature_html = f'<img src="{clerk_signature}" style="max-height: 40px; max-width: 80px;" />' if clerk_signature else '<div style="border-top: 1px solid #333; width: 80px; margin-top: 25px;"></div>'
+    stamp_html = f'<img src="{council_stamp}" style="width: 60px; height: 60px; object-fit: contain;" />' if council_stamp else '''<div style="width: 60px; height: 60px; border: 2px solid #0f766e; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
+        <span style="font-size: 6pt; color: #0f766e; text-align: center;">מועצה מקומית<br>כפר ע\'ג\'ר<br>חותמת</span>
+    </div>'''
+    
     html = """
     <!DOCTYPE html>
     <html dir="rtl" lang="he">
@@ -469,7 +475,7 @@ def generate_certificate_html(request: dict) -> str:
             
             @page {
                 size: A4;
-                margin: 15mm;
+                margin: 10mm;
             }
             
             * {
@@ -478,179 +484,187 @@ def generate_certificate_html(request: dict) -> str:
                 box-sizing: border-box;
             }
             
+            html, body {
+                height: 100%;
+            }
+            
             body {
                 font-family: 'Assistant', 'Heebo', Arial, sans-serif;
-                font-size: 11pt;
-                line-height: 1.4;
+                font-size: 9pt;
+                line-height: 1.3;
                 direction: rtl;
                 color: #1a1a1a;
+                padding: 5mm;
             }
             
             .container {
                 width: 100%;
-                max-width: 180mm;
+                max-width: 190mm;
                 margin: 0 auto;
+                height: 277mm;
+                display: flex;
+                flex-direction: column;
             }
             
             .header {
                 text-align: center;
-                border-bottom: 3px double #0f766e;
-                padding-bottom: 15px;
-                margin-bottom: 15px;
+                border-bottom: 2px double #0f766e;
+                padding-bottom: 8px;
+                margin-bottom: 8px;
             }
             
             .header h1 {
-                font-size: 22pt;
+                font-size: 18pt;
                 font-weight: 700;
                 color: #0f766e;
-                margin-bottom: 5px;
+                margin-bottom: 2px;
             }
             
             .header .subtitle {
-                font-size: 12pt;
+                font-size: 10pt;
                 color: #666;
             }
             
             .title-section {
                 text-align: center;
-                margin: 20px 0;
-                padding: 15px;
+                margin: 8px 0;
+                padding: 8px;
                 background: #f0fdf9;
                 border: 1px solid #0f766e;
-                border-radius: 5px;
+                border-radius: 4px;
             }
             
             .title-section h2 {
-                font-size: 18pt;
+                font-size: 14pt;
                 font-weight: 700;
                 color: #0f766e;
-                margin-bottom: 8px;
+                margin-bottom: 4px;
             }
             
             .title-section .legal {
-                font-size: 9pt;
+                font-size: 7pt;
                 color: #555;
             }
             
             .cert-number {
-                text-align: left;
-                margin: 15px 0;
-                padding: 10px;
+                margin: 8px 0;
+                padding: 6px 10px;
                 background: #fef3c7;
                 border: 1px solid #f59e0b;
-                border-radius: 5px;
+                border-radius: 4px;
                 display: inline-block;
             }
             
             .cert-number strong {
-                font-size: 14pt;
+                font-size: 12pt;
                 color: #92400e;
             }
             
             .section {
-                margin: 15px 0;
-                padding: 12px;
+                margin: 6px 0;
+                padding: 8px;
                 border: 1px solid #e5e7eb;
-                border-radius: 5px;
+                border-radius: 4px;
             }
             
             .section-title {
                 font-weight: 600;
-                font-size: 11pt;
+                font-size: 9pt;
                 color: #0f766e;
-                margin-bottom: 10px;
+                margin-bottom: 6px;
                 border-bottom: 1px solid #e5e7eb;
-                padding-bottom: 5px;
+                padding-bottom: 3px;
             }
             
             .confirm-text {
                 text-align: center;
-                font-size: 12pt;
-                margin: 15px 0;
+                font-size: 10pt;
+                margin: 8px 0;
             }
             
             .details-grid {
                 display: grid;
                 grid-template-columns: 1fr 1fr;
-                gap: 8px;
+                gap: 4px;
             }
             
             .detail-item {
-                padding: 5px 0;
+                padding: 2px 0;
             }
             
             .detail-label {
                 font-weight: 500;
                 color: #666;
-                font-size: 9pt;
+                font-size: 7pt;
             }
             
             .detail-value {
                 font-weight: 600;
-                font-size: 11pt;
+                font-size: 9pt;
             }
             
             .residence-box {
                 text-align: center;
-                padding: 15px;
+                padding: 8px;
                 background: #f0fdf9;
                 border: 1px solid #0f766e;
-                border-radius: 5px;
-                margin: 15px 0;
+                border-radius: 4px;
+                margin: 6px 0;
             }
             
             .residence-box .village {
                 font-weight: 700;
                 color: #0f766e;
-                font-size: 13pt;
+                font-size: 11pt;
             }
             
             .checkboxes {
                 display: grid;
                 grid-template-columns: 1fr 1fr;
-                gap: 5px;
+                gap: 3px;
             }
             
             .checkbox-item {
-                padding: 4px 8px;
-                font-size: 10pt;
+                padding: 2px 4px;
+                font-size: 8pt;
                 display: flex;
                 align-items: center;
-                gap: 5px;
+                gap: 3px;
             }
             
             .checkbox-item.checked {
                 background: #dcfce7;
-                border-radius: 3px;
+                border-radius: 2px;
             }
             
             .checkbox {
-                font-size: 14pt;
+                font-size: 11pt;
                 line-height: 1;
             }
             
             .declaration {
-                font-size: 9pt;
-                line-height: 1.5;
-                padding: 12px;
+                font-size: 7pt;
+                line-height: 1.4;
+                padding: 8px;
                 background: #f9fafb;
                 border: 1px solid #e5e7eb;
-                border-radius: 5px;
-                margin: 15px 0;
+                border-radius: 4px;
+                margin: 6px 0;
             }
             
             .declaration-title {
                 font-weight: 700;
-                margin-bottom: 8px;
+                margin-bottom: 4px;
                 color: #374151;
+                font-size: 8pt;
             }
             
             .signature-section {
                 display: grid;
                 grid-template-columns: 1fr auto 1fr;
-                gap: 20px;
-                margin-top: 25px;
-                padding-top: 15px;
+                gap: 15px;
+                margin-top: 10px;
+                padding-top: 10px;
                 border-top: 1px solid #e5e7eb;
             }
             
@@ -659,47 +673,47 @@ def generate_certificate_html(request: dict) -> str:
             }
             
             .signature-box .label {
-                font-size: 9pt;
+                font-size: 7pt;
                 color: #666;
-                margin-bottom: 5px;
+                margin-bottom: 3px;
             }
             
             .signature-box .value {
                 font-weight: 600;
-                font-size: 10pt;
+                font-size: 9pt;
             }
             
-            .signature-line {
-                border-top: 1px solid #333;
-                width: 100px;
-                margin: 30px auto 5px;
-            }
-            
-            .stamp {
-                width: 70px;
-                height: 70px;
-                border: 2px solid #0f766e;
-                border-radius: 50%;
+            .stamp-container {
                 display: flex;
-                flex-direction: column;
-                align-items: center;
                 justify-content: center;
-                margin: 0 auto;
-            }
-            
-            .stamp-text {
-                font-size: 7pt;
-                color: #0f766e;
-                text-align: center;
+                align-items: center;
             }
             
             .footer {
                 text-align: center;
-                margin-top: 20px;
-                padding-top: 10px;
+                margin-top: auto;
+                padding-top: 6px;
                 border-top: 1px solid #e5e7eb;
-                font-size: 8pt;
+                font-size: 7pt;
                 color: #666;
+            }
+            
+            .digital-signature-notice {
+                background: #e0f2fe;
+                border: 1px solid #0284c7;
+                border-radius: 4px;
+                padding: 4px 8px;
+                margin-top: 6px;
+                font-size: 7pt;
+                color: #0369a1;
+                text-align: center;
+            }
+            
+            @media print {
+                body {
+                    -webkit-print-color-adjust: exact;
+                    print-color-adjust: exact;
+                }
             }
         </style>
     </head>
@@ -715,8 +729,7 @@ def generate_certificate_html(request: dict) -> str:
             <div class="title-section">
                 <h2>אישור תושבות</h2>
                 <div class="legal">
-                    מכוח סעיפים 11, 11א, ו-11ב לפקודת מס הכנסה<br>
-                    וסעיף 11 לחוק אזור סחר חופשי באילת (התשמ"ה - 1985)
+                    מכוח סעיפים 11, 11א, ו-11ב לפקודת מס הכנסה וסעיף 11 לחוק אזור סחר חופשי באילת (התשמ"ה - 1985)
                 </div>
             </div>
             
@@ -756,7 +769,7 @@ def generate_certificate_html(request: dict) -> str:
             <!-- Residence Period -->
             <div class="residence-box">
                 <p>הנו/הנה תושב/ת <span class="village">כפר ע'ג'ר</span></p>
-                <p style="margin-top: 8px;">
+                <p style="margin-top: 4px;">
                     מתאריך <strong>{{residence_start_date}}</strong>
                     עד <strong>{{residence_end}}</strong>
                 </p>
@@ -803,24 +816,13 @@ def generate_certificate_html(request: dict) -> str:
                 <p>
                     אני מצהיר/ה בזאת כי מקום מגוריי הקבוע הוא בכפר ע'ג'ר, כי בני משפחתי המתגוררים עמי גרים אף הם
                     ביישוב זה, וכי מרבית קשריי המשפחתיים, הכלכליים והחברתיים הם ביישוב זה.
-                </p>
-                <p style="margin-top: 8px;">
                     ידוע לי כי ניהול מרכז חיים כפול ו/או קבלת הטבות מס שלא כדין הינם עבירה על החוק
                     והסמכות לקבוע אם אני זכאי/ת להטבות מס נתונה לרשות המסים בישראל.
                 </p>
-                <div style="margin-top: 15px; display: flex; justify-content: space-between;">
-                    <div>
-                        <span class="detail-label">שם:</span>
-                        <span class="detail-value">{{resident_name}}</span>
-                    </div>
-                    <div>
-                        <span class="detail-label">מספר זהות:</span>
-                        <span class="detail-value">{{resident_id_number}}</span>
-                    </div>
-                    <div>
-                        <span class="detail-label">תאריך:</span>
-                        <span class="detail-value">{{processed_date}}</span>
-                    </div>
+                <div style="margin-top: 8px; display: flex; justify-content: space-between; font-size: 8pt;">
+                    <div><span class="detail-label">שם:</span> <strong>{{resident_name}}</strong></div>
+                    <div><span class="detail-label">מספר זהות:</span> <strong>{{resident_id_number}}</strong></div>
+                    <div><span class="detail-label">תאריך:</span> <strong>{{processed_date}}</strong></div>
                 </div>
             </div>
             
@@ -831,16 +833,24 @@ def generate_certificate_html(request: dict) -> str:
                     <div class="value">{{processed_date}}</div>
                 </div>
                 <div class="signature-box">
-                    <div class="stamp">
-                        <div class="stamp-text">מועצה מקומית<br>כפר ע'ג'ר<br>חותמת</div>
+                    <div class="label">חותמת הרשות</div>
+                    <div class="stamp-container">
+                        {{stamp_html}}
                     </div>
                 </div>
                 <div class="signature-box">
                     <div class="label">שם עובד/ת הרשות המקומית</div>
                     <div class="value">{{processed_by_name}}</div>
-                    <div class="signature-line"></div>
+                    <div style="margin-top: 5px;">
+                        {{signature_html}}
+                    </div>
                     <div class="label">חתימה</div>
                 </div>
+            </div>
+            
+            <!-- Digital Signature Notice -->
+            <div class="digital-signature-notice">
+                מסמך זה נחתם באופן דיגיטלי על ידי {{processed_by_name}} בתאריך {{processed_date}}
             </div>
             
             <!-- Footer -->
@@ -879,6 +889,8 @@ def generate_certificate_html(request: dict) -> str:
         '{{electricity_class}}': checked_class(request.get('electricity_bill_verified')),
         '{{other_check}}': checkbox(request.get('other_verified')),
         '{{other_class}}': checked_class(request.get('other_verified')),
+        '{{signature_html}}': signature_html,
+        '{{stamp_html}}': stamp_html,
     }
     
     for placeholder, value in replacements.items():
