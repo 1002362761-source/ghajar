@@ -443,6 +443,411 @@ async def get_stats(user: dict = Depends(require_admin)):
 
 # ============== CERTIFICATE PDF ==============
 
+def generate_certificate_html(request: dict) -> str:
+    """Generate HTML template for certificate that matches the original document"""
+    
+    # Checkbox helper
+    def checkbox(checked):
+        return "☑" if checked else "☐"
+    
+    residence_end = request.get('residence_end_date') or "ועד בכלל"
+    processed_date = request.get('processed_at', '')[:10] if request.get('processed_at') else ''
+    
+    html = f'''
+    <!DOCTYPE html>
+    <html dir="rtl" lang="he">
+    <head>
+        <meta charset="UTF-8">
+        <style>
+            @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700&family=Assistant:wght@400;500;600&display=swap');
+            
+            @page {{
+                size: A4;
+                margin: 15mm;
+            }}
+            
+            * {{
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }}
+            
+            body {{
+                font-family: 'Assistant', 'Heebo', Arial, sans-serif;
+                font-size: 11pt;
+                line-height: 1.4;
+                direction: rtl;
+                color: #1a1a1a;
+            }}
+            
+            .container {{
+                width: 100%;
+                max-width: 180mm;
+                margin: 0 auto;
+            }}
+            
+            .header {{
+                text-align: center;
+                border-bottom: 3px double #0f766e;
+                padding-bottom: 15px;
+                margin-bottom: 15px;
+            }}
+            
+            .header h1 {{
+                font-size: 22pt;
+                font-weight: 700;
+                color: #0f766e;
+                margin-bottom: 5px;
+            }}
+            
+            .header .subtitle {{
+                font-size: 12pt;
+                color: #666;
+            }}
+            
+            .title-section {{
+                text-align: center;
+                margin: 20px 0;
+                padding: 15px;
+                background: #f0fdf9;
+                border: 1px solid #0f766e;
+                border-radius: 5px;
+            }}
+            
+            .title-section h2 {{
+                font-size: 18pt;
+                font-weight: 700;
+                color: #0f766e;
+                margin-bottom: 8px;
+            }}
+            
+            .title-section .legal {{
+                font-size: 9pt;
+                color: #555;
+            }}
+            
+            .cert-number {{
+                text-align: left;
+                margin: 15px 0;
+                padding: 10px;
+                background: #fef3c7;
+                border: 1px solid #f59e0b;
+                border-radius: 5px;
+                display: inline-block;
+            }}
+            
+            .cert-number strong {{
+                font-size: 14pt;
+                color: #92400e;
+            }}
+            
+            .section {{
+                margin: 15px 0;
+                padding: 12px;
+                border: 1px solid #e5e7eb;
+                border-radius: 5px;
+            }}
+            
+            .section-title {{
+                font-weight: 600;
+                font-size: 11pt;
+                color: #0f766e;
+                margin-bottom: 10px;
+                border-bottom: 1px solid #e5e7eb;
+                padding-bottom: 5px;
+            }}
+            
+            .confirm-text {{
+                text-align: center;
+                font-size: 12pt;
+                margin: 15px 0;
+            }}
+            
+            .details-grid {{
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }}
+            
+            .detail-item {{
+                padding: 5px 0;
+            }}
+            
+            .detail-label {{
+                font-weight: 500;
+                color: #666;
+                font-size: 9pt;
+            }}
+            
+            .detail-value {{
+                font-weight: 600;
+                font-size: 11pt;
+            }}
+            
+            .residence-box {{
+                text-align: center;
+                padding: 15px;
+                background: #f0fdf9;
+                border: 1px solid #0f766e;
+                border-radius: 5px;
+                margin: 15px 0;
+            }}
+            
+            .residence-box .village {{
+                font-weight: 700;
+                color: #0f766e;
+                font-size: 13pt;
+            }}
+            
+            .checkboxes {{
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 5px;
+            }}
+            
+            .checkbox-item {{
+                padding: 4px 8px;
+                font-size: 10pt;
+                display: flex;
+                align-items: center;
+                gap: 5px;
+            }}
+            
+            .checkbox-item.checked {{
+                background: #dcfce7;
+                border-radius: 3px;
+            }}
+            
+            .checkbox {{
+                font-size: 14pt;
+                line-height: 1;
+            }}
+            
+            .declaration {{
+                font-size: 9pt;
+                line-height: 1.5;
+                padding: 12px;
+                background: #f9fafb;
+                border: 1px solid #e5e7eb;
+                border-radius: 5px;
+                margin: 15px 0;
+            }}
+            
+            .declaration-title {{
+                font-weight: 700;
+                margin-bottom: 8px;
+                color: #374151;
+            }}
+            
+            .signature-section {{
+                display: grid;
+                grid-template-columns: 1fr auto 1fr;
+                gap: 20px;
+                margin-top: 25px;
+                padding-top: 15px;
+                border-top: 1px solid #e5e7eb;
+            }}
+            
+            .signature-box {{
+                text-align: center;
+            }}
+            
+            .signature-box .label {{
+                font-size: 9pt;
+                color: #666;
+                margin-bottom: 5px;
+            }}
+            
+            .signature-box .value {{
+                font-weight: 600;
+                font-size: 10pt;
+            }}
+            
+            .signature-line {{
+                border-top: 1px solid #333;
+                width: 100px;
+                margin: 30px auto 5px;
+            }}
+            
+            .stamp {{
+                width: 70px;
+                height: 70px;
+                border: 2px solid #0f766e;
+                border-radius: 50%;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                margin: 0 auto;
+            }}
+            
+            .stamp-text {{
+                font-size: 7pt;
+                color: #0f766e;
+                text-align: center;
+            }}
+            
+            .footer {{
+                text-align: center;
+                margin-top: 20px;
+                padding-top: 10px;
+                border-top: 1px solid #e5e7eb;
+                font-size: 8pt;
+                color: #666;
+            }}
+        </style>
+    </head>
+    <body>
+        <div class="container">
+            <!-- Header -->
+            <div class="header">
+                <h1>מועצה מקומית כפר ע'ג'ר</h1>
+                <div class="subtitle">רמת הגולן</div>
+            </div>
+            
+            <!-- Title -->
+            <div class="title-section">
+                <h2>אישור תושבות</h2>
+                <div class="legal">
+                    מכוח סעיפים 11, 11א, ו-11ב לפקודת מס הכנסה<br>
+                    וסעיף 11 לחוק אזור סחר חופשי באילת (התשמ"ה - 1985)
+                </div>
+            </div>
+            
+            <!-- Certificate Number -->
+            <div style="text-align: left;">
+                <div class="cert-number">
+                    מספר אישור תושב: <strong>{request['certificate_number']}</strong>
+                </div>
+            </div>
+            
+            <!-- Confirmation -->
+            <p class="confirm-text">הריני לאשר בזאת כי:</p>
+            
+            <!-- Personal Details -->
+            <div class="section">
+                <div class="section-title">פרטי התושב/ת</div>
+                <div class="details-grid">
+                    <div class="detail-item">
+                        <div class="detail-label">שם מלא (מר/גב')</div>
+                        <div class="detail-value">{request['resident_name']}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">מספר תעודת זהות</div>
+                        <div class="detail-value" style="direction: ltr; text-align: right;">{request['resident_id_number']}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">כתובת מגורים עיקרית</div>
+                        <div class="detail-value">{request.get('resident_address') or 'כפר ע\'ג\'ר'}</div>
+                    </div>
+                    <div class="detail-item">
+                        <div class="detail-label">שנת לידה</div>
+                        <div class="detail-value">{request['resident_birth_year']}</div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Residence Period -->
+            <div class="residence-box">
+                <p>הנו/הנה תושב/ת <span class="village">כפר ע'ג'ר</span></p>
+                <p style="margin-top: 8px;">
+                    מתאריך <strong>{request['residence_start_date']}</strong>
+                    עד <strong>{residence_end}</strong>
+                </p>
+            </div>
+            
+            <!-- Verification Methods -->
+            <div class="section">
+                <div class="section-title">האישור ניתן על בסיס הבדיקות הבאות:</div>
+                <div class="checkboxes">
+                    <div class="checkbox-item {'checked' if request.get('arnona_verified') else ''}">
+                        <span class="checkbox">{checkbox(request.get('arnona_verified'))}</span>
+                        <span>כרטסת המסים (ארנונה) של הרשות</span>
+                    </div>
+                    <div class="checkbox-item {'checked' if request.get('id_card_verified') else ''}">
+                        <span class="checkbox">{checkbox(request.get('id_card_verified'))}</span>
+                        <span>הרישום בתעודת הזהות</span>
+                    </div>
+                    <div class="checkbox-item {'checked' if request.get('children_education_verified') else ''}">
+                        <span class="checkbox">{checkbox(request.get('children_education_verified'))}</span>
+                        <span>ילדי המבקש/ת לומדים במוסד חינוכי ביישוב</span>
+                    </div>
+                    <div class="checkbox-item {'checked' if request.get('rent_contract_verified') else ''}">
+                        <span class="checkbox">{checkbox(request.get('rent_contract_verified'))}</span>
+                        <span>חוזה שכירות דירה/בית</span>
+                    </div>
+                    <div class="checkbox-item {'checked' if request.get('water_bill_verified') else ''}">
+                        <span class="checkbox">{checkbox(request.get('water_bill_verified'))}</span>
+                        <span>חשבון מים</span>
+                    </div>
+                    <div class="checkbox-item {'checked' if request.get('electricity_bill_verified') else ''}">
+                        <span class="checkbox">{checkbox(request.get('electricity_bill_verified'))}</span>
+                        <span>חשבון חשמל</span>
+                    </div>
+                    <div class="checkbox-item {'checked' if request.get('other_verified') else ''}" style="grid-column: span 2;">
+                        <span class="checkbox">{checkbox(request.get('other_verified'))}</span>
+                        <span>אחר: {request.get('other_details') or '_______________'}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Declaration -->
+            <div class="declaration">
+                <div class="declaration-title">הצהרת המבקש/ת:</div>
+                <p>
+                    אני מצהיר/ה בזאת כי מקום מגוריי הקבוע הוא בכפר ע'ג'ר, כי בני משפחתי המתגוררים עמי גרים אף הם
+                    ביישוב זה, וכי מרבית קשריי המשפחתיים, הכלכליים והחברתיים הם ביישוב זה.
+                </p>
+                <p style="margin-top: 8px;">
+                    ידוע לי כי ניהול מרכז חיים כפול ו/או קבלת הטבות מס שלא כדין הינם עבירה על החוק
+                    והסמכות לקבוע אם אני זכאי/ת להטבות מס נתונה לרשות המסים בישראל.
+                </p>
+                <div style="margin-top: 15px; display: flex; justify-content: space-between;">
+                    <div>
+                        <span class="detail-label">שם:</span>
+                        <span class="detail-value">{request['resident_name']}</span>
+                    </div>
+                    <div>
+                        <span class="detail-label">מספר זהות:</span>
+                        <span class="detail-value">{request['resident_id_number']}</span>
+                    </div>
+                    <div>
+                        <span class="detail-label">תאריך:</span>
+                        <span class="detail-value">{processed_date}</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Signatures -->
+            <div class="signature-section">
+                <div class="signature-box">
+                    <div class="label">תאריך</div>
+                    <div class="value">{processed_date}</div>
+                </div>
+                <div class="signature-box">
+                    <div class="stamp">
+                        <div class="stamp-text">מועצה מקומית<br>כפר ע'ג'ר<br>חותמת</div>
+                    </div>
+                </div>
+                <div class="signature-box">
+                    <div class="label">שם עובד/ת הרשות המקומית</div>
+                    <div class="value">{request.get('processed_by_name', '')}</div>
+                    <div class="signature-line"></div>
+                    <div class="label">חתימה</div>
+                </div>
+            </div>
+            
+            <!-- Footer -->
+            <div class="footer">
+                <p>מועצה מקומית כפר ע'ג'ר | רמת הגולן</p>
+                <p>* המקור יימסר לאזרח, העתק יישמר ע"י הרשות המקומית, בצירוף הבקשה והמסמכים שהוצגו ע"י הפונה</p>
+            </div>
+        </div>
+    </body>
+    </html>
+    '''
+    return html
+
 @api_router.get("/certificate/{request_id}/pdf")
 async def get_certificate_pdf(request_id: str, user: dict = Depends(get_current_user)):
     request = await db.requests.find_one({"id": request_id}, {"_id": 0})
@@ -456,90 +861,18 @@ async def get_certificate_pdf(request_id: str, user: dict = Depends(get_current_
     if request["status"] != "approved":
         raise HTTPException(status_code=400, detail="אישור טרם אושר")
     
-    # Generate PDF
-    buffer = BytesIO()
-    p = canvas.Canvas(buffer, pagesize=A4)
-    width, height = A4
+    # Generate PDF using WeasyPrint
+    from weasyprint import HTML, CSS
     
-    # RTL text helper
-    def draw_rtl_text(text, x, y, font_size=12):
-        p.setFont("Helvetica", font_size)
-        # Reverse for RTL display
-        p.drawRightString(x, y, text)
+    html_content = generate_certificate_html(request)
     
-    # Header
-    p.setFillColor(HexColor("#0F766E"))
-    p.rect(0, height - 80, width, 80, fill=True, stroke=False)
-    p.setFillColor(HexColor("#FFFFFF"))
-    p.setFont("Helvetica-Bold", 24)
-    p.drawCentredString(width / 2, height - 45, "Ghajar Local Council")
-    p.setFont("Helvetica", 14)
-    p.drawCentredString(width / 2, height - 65, "Residency Certificate")
-    
-    # Certificate Number
-    p.setFillColor(HexColor("#000000"))
-    p.setFont("Helvetica-Bold", 14)
-    p.drawString(50, height - 120, f"Certificate No: {request['certificate_number']}")
-    
-    # Main Content Box
-    p.setStrokeColor(HexColor("#0F766E"))
-    p.setLineWidth(2)
-    p.rect(40, height - 500, width - 80, 350, fill=False, stroke=True)
-    
-    y = height - 160
-    line_height = 25
-    
-    content = [
-        f"Full Name: {request['resident_name']}",
-        f"ID Number: {request['resident_id_number']}",
-        f"Address: {request['resident_address']}",
-        f"Birth Year: {request['resident_birth_year']}",
-        f"Residence From: {request['residence_start_date']}",
-        f"Residence Until: {request.get('residence_end_date') or 'Present'}",
-        "",
-        "Verification Methods:",
-    ]
-    
-    p.setFont("Helvetica", 12)
-    for line in content:
-        p.drawString(60, y, line)
-        y -= line_height
-    
-    # Checkboxes
-    verifications = [
-        ("arnona_verified", "Municipal Tax (Arnona) Records"),
-        ("id_card_verified", "ID Card Registration"),
-        ("children_education_verified", "Children Education Records"),
-        ("rent_contract_verified", "Rent Contract"),
-        ("water_bill_verified", "Water Bill"),
-        ("electricity_bill_verified", "Electricity Bill"),
-        ("other_verified", f"Other: {request.get('other_details', '')}"),
-    ]
-    
-    for key, label in verifications:
-        checkbox = "[X]" if request.get(key) else "[ ]"
-        p.drawString(70, y, f"{checkbox} {label}")
-        y -= 20
-    
-    # Footer
-    y -= 40
-    p.setFont("Helvetica-Bold", 11)
-    p.drawString(60, y, f"Processed by: {request.get('processed_by_name', 'N/A')}")
-    p.drawString(60, y - 20, f"Date: {request.get('processed_at', '')[:10]}")
-    
-    # Stamp placeholder
-    p.setStrokeColor(HexColor("#0F766E"))
-    p.setLineWidth(1)
-    p.circle(width - 100, y - 30, 40, stroke=True, fill=False)
-    p.setFont("Helvetica", 8)
-    p.drawCentredString(width - 100, y - 30, "OFFICIAL")
-    p.drawCentredString(width - 100, y - 40, "SEAL")
-    
-    p.save()
-    buffer.seek(0)
+    # Convert HTML to PDF
+    pdf_buffer = BytesIO()
+    HTML(string=html_content).write_pdf(pdf_buffer)
+    pdf_buffer.seek(0)
     
     return StreamingResponse(
-        buffer,
+        pdf_buffer,
         media_type="application/pdf",
         headers={"Content-Disposition": f"attachment; filename=certificate_{request['certificate_number'].replace('/', '_')}.pdf"}
     )
