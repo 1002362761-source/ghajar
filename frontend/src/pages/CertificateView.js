@@ -4,7 +4,7 @@ import axios from "axios";
 import { useAuth } from "../context/AuthContext";
 import { Button } from "../components/ui/button";
 import { toast } from "sonner";
-import { ArrowRight, Download, Printer } from "lucide-react";
+import { ArrowRight, Download, Printer, FileText } from "lucide-react";
 import { motion } from "framer-motion";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -15,7 +15,7 @@ const CertificateView = () => {
   const navigate = useNavigate();
   const [certificate, setCertificate] = useState(null);
   const [loading, setLoading] = useState(true);
-  const certificateRef = useRef(null);
+  const printFrameRef = useRef(null);
 
   useEffect(() => {
     fetchCertificate();
@@ -35,9 +35,34 @@ const CertificateView = () => {
     }
   };
 
-  const handleDownloadPDF = () => {
-    // Download PDF directly from server
-    window.open(`${API}/certificate/${id}/pdf?token=${token}`, '_blank');
+  const handlePrintPDF = async () => {
+    try {
+      // Get HTML from server
+      const response = await axios.get(`${API}/certificate/${id}/pdf`, {
+        headers: getAuthHeaders()
+      });
+      
+      // Open in new window for printing
+      const printWindow = window.open('', '_blank');
+      printWindow.document.write(response.data.html);
+      printWindow.document.close();
+      
+      // Wait for fonts to load then print
+      printWindow.onload = () => {
+        setTimeout(() => {
+          printWindow.print();
+        }, 500);
+      };
+      
+      toast.success("האישור נפתח להדפסה");
+    } catch (error) {
+      toast.error("שגיאה בהכנת האישור להדפסה");
+    }
+  };
+
+  const handleOpenHTML = async () => {
+    // Open printable HTML version in new tab
+    window.open(`${API}/certificate/${id}/html?token=${token}`, '_blank');
   };
 
   const handlePrint = () => {
@@ -73,6 +98,7 @@ const CertificateView = () => {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-100">
         <div className="text-center">
+          <FileText className="h-16 w-16 text-slate-300 mx-auto mb-4" />
           <p className="text-slate-500 mb-4">האישור לא נמצא או טרם אושר</p>
           <Button onClick={goBack}>חזרה</Button>
         </div>
@@ -101,16 +127,15 @@ const CertificateView = () => {
                 <Printer className="ml-2 h-4 w-4" />
                 הדפסה
               </Button>
-              <Button onClick={handleDownloadPDF} data-testid="download-pdf-btn">
+              <Button onClick={handlePrintPDF} data-testid="download-pdf-btn">
                 <Download className="ml-2 h-4 w-4" />
-                הורדת PDF
+                הדפסת PDF (A4)
               </Button>
             </div>
           </div>
 
           {/* Certificate - A4 Style */}
           <div 
-            ref={certificateRef}
             className="bg-white shadow-xl mx-auto print:shadow-none"
             style={{ 
               width: '210mm', 
@@ -275,6 +300,9 @@ const CertificateView = () => {
           body {
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
+          }
+          .print\\:hidden {
+            display: none !important;
           }
         }
       `}</style>
