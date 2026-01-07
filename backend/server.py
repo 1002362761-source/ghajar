@@ -463,6 +463,51 @@ async def delete_employee(employee_id: str, user: dict = Depends(require_admin))
     
     return {"message": "העובד הוסר בהצלחה"}
 
+class EmployeeUpdate(BaseModel):
+    full_name: Optional[str] = None
+    phone: Optional[str] = None
+    email: Optional[str] = None
+    role: Optional[str] = None
+    password: Optional[str] = None
+
+@api_router.put("/admin/employees/{employee_id}")
+async def update_employee(employee_id: str, data: EmployeeUpdate, user: dict = Depends(require_admin)):
+    """Update employee details"""
+    employee = await db.users.find_one({"id": employee_id, "role": {"$in": ["clerk", "admin"]}})
+    if not employee:
+        raise HTTPException(status_code=404, detail="עובד לא נמצא")
+    
+    update_data = {}
+    if data.full_name:
+        update_data["full_name"] = data.full_name
+    if data.phone:
+        update_data["phone"] = data.phone
+    if data.email is not None:
+        update_data["email"] = data.email
+    if data.role and data.role in ["clerk", "admin"]:
+        if employee_id == user["id"] and data.role != "admin":
+            raise HTTPException(status_code=400, detail="אי אפשר לשנות את התפקיד של עצמך")
+        update_data["role"] = data.role
+    if data.password:
+        update_data["password_hash"] = hash_password(data.password)
+    
+    if update_data:
+        await db.users.update_one({"id": employee_id}, {"$set": update_data})
+    
+    return {"message": "פרטי העובד עודכנו בהצלחה"}
+
+@api_router.delete("/admin/certificates/{certificate_id}")
+async def delete_certificate(certificate_id: str, user: dict = Depends(require_admin)):
+    """Delete an issued certificate"""
+    certificate = await db.requests.find_one({"id": certificate_id, "status": "approved"})
+    if not certificate:
+        raise HTTPException(status_code=404, detail="אישור לא נמצא")
+    
+    # Delete the certificate/request
+    await db.requests.delete_one({"id": certificate_id})
+    
+    return {"message": f"אישור מספר {certificate.get('certificate_number', '')} נמחק בהצלחה"}
+
 @api_router.get("/admin/all-certificates")
 async def get_all_certificates(user: dict = Depends(require_admin)):
     certificates = await db.requests.find(
