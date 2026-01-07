@@ -213,15 +213,8 @@ metadata:
 
 test_plan:
   current_focus:
-    - "Employee Edit API"
-    - "Employee Delete API"
-    - "Certificate Delete API"
-    - "Certificate PDF HTML Generation"
-    - "Admin Employee Edit Dialog"
-    - "Admin Employee Delete Confirmation"
-    - "Admin Certificate Delete Button"
-  stuck_tasks:
-    - "Certificate PDF HTML Generation"
+    - "All P0 backend features tested and working"
+  stuck_tasks: []
   test_all: false
   test_priority: "high_first"
 
