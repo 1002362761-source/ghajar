@@ -80,6 +80,15 @@ const AdminDashboard = () => {
     password: ""
   });
   
+  // New state for reports and year transition
+  const [clerkStats, setClerkStats] = useState([]);
+  const [yearSequences, setYearSequences] = useState([]);
+  const [showYearTransitionDialog, setShowYearTransitionDialog] = useState(false);
+  const [reportStartDate, setReportStartDate] = useState("");
+  const [reportEndDate, setReportEndDate] = useState("");
+  const [sortField, setSortField] = useState("processed_at");
+  const [sortDirection, setSortDirection] = useState("desc");
+  
   const signatureInputRef = useRef(null);
   const stampInputRef = useRef(null);
   const logoInputRef = useRef(null);
