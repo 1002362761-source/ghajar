@@ -74,16 +74,18 @@ const AdminDashboard = () => {
 
   const fetchData = async () => {
     try {
-      const [statsRes, employeesRes, certsRes, stampRes] = await Promise.all([
+      const [statsRes, employeesRes, certsRes, stampRes, logoRes] = await Promise.all([
         axios.get(`${API}/admin/stats`, { headers: getAuthHeaders() }),
         axios.get(`${API}/admin/employees`, { headers: getAuthHeaders() }),
         axios.get(`${API}/admin/all-certificates`, { headers: getAuthHeaders() }),
-        axios.get(`${API}/admin/council-stamp`, { headers: getAuthHeaders() }).catch(() => ({ data: { stamp: null } }))
+        axios.get(`${API}/admin/council-stamp`, { headers: getAuthHeaders() }).catch(() => ({ data: { stamp: null } })),
+        axios.get(`${API}/admin/council-logo`, { headers: getAuthHeaders() }).catch(() => ({ data: { logo: null } }))
       ]);
       setStats(statsRes.data);
       setEmployees(employeesRes.data);
       setCertificates(certsRes.data);
       setCouncilStamp(stampRes.data.stamp);
+      setCouncilLogo(logoRes.data.logo);
     } catch (error) {
       toast.error("שגיאה בטעינת הנתונים");
     } finally {
