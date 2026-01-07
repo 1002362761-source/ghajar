@@ -101,3 +101,118 @@
 #====================================================================================================
 # Testing Data - Main Agent and testing sub agent both should log testing data below this section
 #====================================================================================================
+
+user_problem_statement: "מערכת לניהול והנפקת אישורי תושב עבור המועצה המקומית ע'ג'ר. תיקון בעיות קיימות: עריכה/מחיקת עובדים, מחיקת אישורים, תיקון PDF בשני עמודים."
+
+backend:
+  - task: "Employee Edit API (PUT /api/admin/employees/{employee_id})"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Backend endpoint already exists. Implemented frontend edit dialog and functionality."
+
+  - task: "Employee Delete API (DELETE /api/admin/employees/{employee_id})"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Backend endpoint already exists. Added confirmation dialog in frontend."
+
+  - task: "Certificate Delete API (DELETE /api/admin/certificates/{certificate_id})"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Backend endpoint already exists. Added delete button and confirmation dialog in frontend."
+
+  - task: "Certificate PDF HTML Generation"
+    implemented: true
+    working: "NA"
+    file: "/app/backend/server.py"
+    stuck_count: 1
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: false
+        agent: "user"
+        comment: "PDF spans two pages instead of one A4 page"
+      - working: "NA"
+        agent: "main"
+        comment: "Adjusted CSS to reduce font sizes, margins, and padding. Added page-break-inside: avoid."
+
+frontend:
+  - task: "Admin Employee Edit Dialog"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/AdminDashboard.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Added edit button, edit dialog with form for updating employee details including optional password change."
+
+  - task: "Admin Employee Delete Confirmation"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/AdminDashboard.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Added AlertDialog confirmation before deleting employees."
+
+  - task: "Admin Certificate Delete Button"
+    implemented: true
+    working: "NA"
+    file: "/app/frontend/src/pages/AdminDashboard.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: true
+    status_history:
+      - working: "NA"
+        agent: "main"
+        comment: "Added delete button to certificates table with confirmation dialog."
+
+metadata:
+  created_by: "main_agent"
+  version: "1.0"
+  test_sequence: 1
+  run_ui: true
+
+test_plan:
+  current_focus:
+    - "Employee Edit API"
+    - "Employee Delete API"
+    - "Certificate Delete API"
+    - "Certificate PDF HTML Generation"
+    - "Admin Employee Edit Dialog"
+    - "Admin Employee Delete Confirmation"
+    - "Admin Certificate Delete Button"
+  stuck_tasks:
+    - "Certificate PDF HTML Generation"
+  test_all: false
+  test_priority: "high_first"
+
+agent_communication:
+  - agent: "main"
+    message: "Implemented all P0 features: 1) Added edit/delete buttons for employees in admin dashboard with confirmation dialogs 2) Added delete button for certificates with confirmation dialog 3) Updated PDF CSS to fit on single A4 page. Please test all new functionality - login as admin (000000000/admin123) and verify: (a) Edit employee works (b) Delete employee works with confirmation (c) Delete certificate works with confirmation (d) PDF prints on single page"
