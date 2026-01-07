@@ -20,7 +20,8 @@ import {
 import { toast } from "sonner";
 import { 
   Building2, LogOut, FileText, Clock, CheckCircle, XCircle, 
-  User, Calendar, MapPin, ClipboardList, LayoutDashboard, Printer, Eye, Download
+  User, Calendar, MapPin, ClipboardList, LayoutDashboard, Printer, Eye, Download,
+  TrendingUp, Award
 } from "lucide-react";
 import { motion } from "framer-motion";
 
@@ -35,6 +36,7 @@ const ClerkDashboard = () => {
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [processing, setProcessing] = useState(false);
   const [loadingSettings, setLoadingSettings] = useState(false);
+  const [myStats, setMyStats] = useState(null);
   
   const [verifications, setVerifications] = useState({
     arnona_verified: false,
