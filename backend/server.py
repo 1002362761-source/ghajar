@@ -972,9 +972,15 @@ def generate_certificate_html(request: dict, clerk_signature: str = None, counci
                 </div>
             </div>
             
-            <!-- Digital Signature Notice -->
-            <div class="digital-signature-notice">
-                מסמך זה נחתם באופן דיגיטלי על ידי {{processed_by_name}} בתאריך {{processed_date}}
+            <!-- Digital Signature Notice with QR Code -->
+            <div class="digital-signature-notice" style="display: flex; align-items: center; justify-content: space-between;">
+                <div style="flex: 1;">
+                    <p style="margin: 0;">מסמך זה נחתם באופן דיגיטלי על ידי {{processed_by_name}} בתאריך {{processed_date}}</p>
+                    <p style="margin: 2px 0 0 0; font-size: 5pt;">סרקו את קוד ה-QR לאימות האישור</p>
+                </div>
+                <div style="margin-right: 10px;">
+                    {{qr_html}}
+                </div>
             </div>
             
             <!-- Footer -->
@@ -1016,6 +1022,7 @@ def generate_certificate_html(request: dict, clerk_signature: str = None, counci
         '{{signature_html}}': signature_html,
         '{{stamp_html}}': stamp_html,
         '{{logo_html}}': logo_html,
+        '{{qr_html}}': qr_html,
     }
     
     for placeholder, value in replacements.items():
