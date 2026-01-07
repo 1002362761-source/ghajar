@@ -1,0 +1,139 @@
+{
+  "design_system": {
+    "typography": {
+      "font_family": {
+        "heading": "Heebo, sans-serif",
+        "body": "Assistant, sans-serif",
+        "mono": "JetBrains Mono, monospace"
+      },
+      "scale": {
+        "h1": "text-4xl md:text-5xl font-bold tracking-tight",
+        "h2": "text-3xl md:text-4xl font-semibold tracking-tight",
+        "h3": "text-2xl font-semibold",
+        "body_large": "text-lg leading-relaxed",
+        "body_default": "text-base leading-relaxed",
+        "caption": "text-sm text-muted-foreground"
+      }
+    },
+    "colors": {
+      "palette": {
+        "primary": {
+          "DEFAULT": "#0F766E",
+          "foreground": "#FFFFFF",
+          "description": "Deep River Teal - Represents the Hasbani river and official authority"
+        },
+        "secondary": {
+          "DEFAULT": "#F59E0B",
+          "foreground": "#0F172A",
+          "description": "Ghajar Stone Amber - Warmth and heritage"
+        },
+        "background": {
+          "DEFAULT": "#F8FAFC",
+          "paper": "#FFFFFF",
+          "subtle": "#F1F5F9"
+        },
+        "status": {
+          "success": "#10B981",
+          "warning": "#F59E0B",
+          "error": "#EF4444",
+          "info": "#3B82F6"
+        }
+      },
+      "theme_strategy": "light_preferred_with_dark_toggle"
+    },
+    "spacing": {
+      "container_padding": "p-6 md:p-12 lg:p-16",
+      "section_gap": "gap-8 md:gap-12",
+      "component_gap": "gap-4"
+    },
+    "visual_enhancers": {
+      "radius": "rounded-lg",
+      "shadows": {
+        "card": "shadow-[0_2px_8px_rgba(0,0,0,0.08)]",
+        "floating": "shadow-[0_8px_30px_rgba(0,0,0,0.12)]",
+        "inner": "shadow-inner"
+      },
+      "textures": {
+        "noise": "bg-[url('https://grainy-gradients.vercel.app/noise.svg')] opacity-20",
+        "paper": "bg-white border border-slate-200 shadow-sm"
+      }
+    }
+  },
+  "layout_strategies": {
+    "rtl_support": {
+      "instruction": "Ensure <html dir='rtl'> is set. Use logical properties (ms-*, me-*, ps-*, pe-*) where possible, or rely on Tailwind's automatic RTL handling if configured. Text alignment must be text-right by default.",
+      "critical_rule": "Never manually force 'text-left' unless it's for LTR code snippets or phone numbers."
+    },
+    "dashboard_grid": {
+      "type": "Control Room Grid (Mode B)",
+      "structure": "Sidebar navigation (right side for RTL) + Main Content Area. Main content uses a dense grid for data.",
+      "density": "High - Clerks need to see many requests at once."
+    },
+    "resident_portal": {
+      "type": "Tetris Grid (Mode A)",
+      "structure": "Centered, focused tasks. Large touch targets. Mobile-first priority.",
+      "vibe": "Simple, welcoming, un-bureaucratic."
+    }
+  },
+  "components": {
+    "buttons": {
+      "primary": "bg-primary text-primary-foreground hover:bg-primary/90 h-11 px-8 rounded-md shadow-sm transition-all active:scale-95",
+      "secondary": "bg-white border border-input hover:bg-accent hover:text-accent-foreground h-11 px-8 rounded-md transition-all",
+      "ghost": "hover:bg-accent hover:text-accent-foreground h-10 px-4 rounded-md"
+    },
+    "cards": {
+      "style": "bg-card text-card-foreground rounded-xl border shadow-sm",
+      "hover_effect": "hover:shadow-md transition-shadow duration-200"
+    },
+    "inputs": {
+      "style": "h-11 rounded-md border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+    },
+    "certificate_preview": {
+      "style": "aspect-[1/1.414] bg-white shadow-lg p-12 mx-auto max-w-2xl border border-slate-200 relative overflow-hidden",
+      "watermark": "absolute inset-0 opacity-[0.03] bg-[url('/seal.png')] bg-center bg-no-repeat bg-contain pointer-events-none"
+    }
+  },
+  "assets": {
+    "images": {
+      "hero_bg": {
+        "url": "https://images.pexels.com/photos/35501453/pexels-photo-35501453.jpeg",
+        "alt": "Abstract nature background representing Ghajar landscape",
+        "usage": "Login screen split-view background, Landing page hero"
+      },
+      "clerk_dashboard": {
+        "url": "https://images.unsplash.com/photo-1674471361339-2e1e1dbd3e73?crop=entropy&cs=srgb&fm=jpg&ixid=M3w3NDQ2Mzl8MHwxfHNlYXJjaHwxfHxtb2Rlcm4lMjBvZmZpY2UlMjBjbGVyayUyMHdvcmtpbmclMjBjb21wdXRlcnxlbnwwfHx8fDE3Njc4MDMyNTZ8MA&ixlib=rb-4.1.0&q=85",
+        "alt": "Professional working environment",
+        "usage": "Admin login page, About section"
+      },
+      "community": {
+        "url": "https://images.pexels.com/photos/4881619/pexels-photo-4881619.jpeg",
+        "alt": "Diverse community members",
+        "usage": "Resident portal welcome screen"
+      }
+    },
+    "icons": {
+      "library": "lucide-react",
+      "style": "Stroke width 1.5px, rounded caps"
+    }
+  },
+  "page_specific_instructions": {
+    "landing_page": {
+      "layout": "Hero section with clear 'Resident Login' and 'Employee Login' CTAs. Features section explaining the process.",
+      "visuals": "Use the Hero BG image with a heavy overlay (bg-primary/90) to ensure text readability."
+    },
+    "certificate_request_form": {
+      "layout": "Single column, focused wizard. Step-by-step progress.",
+      "interaction": "Auto-save progress. Clear validation messages in Hebrew."
+    },
+    "admin_dashboard": {
+      "layout": "Sidebar layout. Top stats cards (Pending, Approved, Rejected). Main table with bulk actions.",
+      "features": "Advanced filtering by date, status, and resident ID."
+    }
+  },
+  "universal_guidelines": {
+    "rtl_enforcement": "All layouts must be RTL compatible. Test with Hebrew content.",
+    "accessibility": "Ensure high contrast (WCAG AA). Support keyboard navigation for all forms.",
+    "motion": "Use 'framer-motion' for smooth page transitions and list layout changes (layout prop).",
+    "testing": "All interactive elements must have data-testid attributes (e.g., 'submit-request-btn')."
+  }
+}
