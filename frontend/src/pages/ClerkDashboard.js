@@ -417,7 +417,7 @@ const ClerkDashboard = () => {
                               <p className="font-medium text-slate-900">{request.resident_name}</p>
                               <p className="text-sm text-slate-500">ת.ז: {request.resident_id_number}</p>
                               {request.certificate_number && (
-                                <p className="text-sm text-teal-600 font-medium">אישור מס' {request.certificate_number}</p>
+                                <p className="text-sm text-teal-600 font-medium">אישור מס&apos; {request.certificate_number}</p>
                               )}
                             </div>
                             <div className="flex items-center gap-3">
