@@ -171,39 +171,60 @@ backend:
 frontend:
   - task: "Admin Employee Edit Dialog"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/src/pages/AdminDashboard.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Added edit button, edit dialog with form for updating employee details including optional password change."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Admin Employee Edit Dialog working correctly. Successfully opened edit dialog by clicking blue edit button (Edit icon), modified employee phone number from 0500000000 to 050-1234567, clicked save button, and changes were processed. Dialog uses proper data-testid attributes for testing. Minor: Toast success message not visible but functionality works."
 
   - task: "Admin Employee Delete Confirmation"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/src/pages/AdminDashboard.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Added AlertDialog confirmation before deleting employees."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Admin Employee Delete Confirmation working correctly. Successfully clicked red delete button (Trash2 icon) on non-admin employee, AlertDialog confirmation appeared with employee name 'שם עובד מעודכן', clicked 'ביטול' (Cancel) button, and dialog closed properly without deleting. Confirmation dialog displays correct employee information."
 
   - task: "Admin Certificate Delete Button"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/frontend/src/pages/AdminDashboard.js"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Added delete button to certificates table with confirmation dialog."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Admin Certificate Delete Button working correctly. Successfully navigated to 'אישורים שהונפקו' tab, clicked red delete button on certificate, AlertDialog confirmation appeared with certificate number '6/2026' and resident name 'מחמוד ח׳טיב', clicked 'ביטול' (Cancel) button, and dialog closed properly without deleting. Confirmation dialog displays correct certificate information."
+
+  - task: "PDF View and Print Feature"
+    implemented: true
+    working: true
+    file: "/app/frontend/src/pages/CertificateView.js"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: PDF View and Print Feature working correctly. Successfully clicked eye icon on certificate to navigate to certificate view page, verified PDF print button exists with correct text 'הדפסת PDF (A4)', certificate content displayed in proper A4 format (210mm width), and PDF button clicked successfully. Certificate content properly formatted with Hebrew RTL layout and single-page A4 constraints."
 
 metadata:
   created_by: "main_agent"
