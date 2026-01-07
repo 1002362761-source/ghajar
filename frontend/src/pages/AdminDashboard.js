@@ -547,17 +547,31 @@ const AdminDashboard = () => {
                               )}
                             </TableCell>
                             <TableCell>
-                              {employee.id !== user?.id && (
+                              <div className="flex gap-1">
                                 <Button
                                   variant="ghost"
                                   size="icon"
-                                  className="text-red-500 hover:text-red-700 hover:bg-red-50"
-                                  onClick={() => handleDeleteEmployee(employee.id)}
-                                  data-testid={`delete-employee-${employee.id}`}
+                                  className="text-blue-500 hover:text-blue-700 hover:bg-blue-50"
+                                  onClick={() => handleEditEmployee(employee)}
+                                  data-testid={`edit-employee-${employee.id}`}
                                 >
-                                  <Trash2 className="h-4 w-4" />
+                                  <Edit className="h-4 w-4" />
                                 </Button>
-                              )}
+                                {employee.id !== user?.id && (
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                                    onClick={() => {
+                                      setEmployeeToDelete(employee);
+                                      setShowDeleteConfirm(true);
+                                    }}
+                                    data-testid={`delete-employee-${employee.id}`}
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
+                                )}
+                              </div>
                             </TableCell>
                           </TableRow>
                         ))}
