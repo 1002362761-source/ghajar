@@ -886,6 +886,36 @@ const AdminDashboard = () => {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Upload Logo Dialog */}
+      <Dialog open={showLogoDialog} onOpenChange={setShowLogoDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>העלאת לוגו המועצה</DialogTitle>
+            <DialogDescription>
+              העלו את הלוגו הרשמי של המועצה
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="border-2 border-dashed border-slate-300 rounded-lg p-8 text-center">
+              <Image className="h-12 w-12 text-slate-300 mx-auto mb-4" />
+              <p className="text-slate-500 mb-4">גררו קובץ לכאן או לחצו לבחירה</p>
+              <input
+                ref={logoInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleUploadLogo}
+                className="hidden"
+              />
+              <Button variant="outline" onClick={() => logoInputRef.current?.click()}>
+                <Upload className="h-4 w-4 ml-2" />
+                בחירת קובץ
+              </Button>
+              <p className="text-xs text-slate-400 mt-2">PNG, JPG עד 500KB (מומלץ רקע שקוף)</p>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };
