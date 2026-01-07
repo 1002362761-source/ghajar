@@ -231,6 +231,49 @@ const AdminDashboard = () => {
     }
   };
 
+  const handleUploadLogo = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    if (!file.type.startsWith('image/')) {
+      toast.error("יש להעלות קובץ תמונה בלבד");
+      return;
+    }
+    
+    if (file.size > 500000) {
+      toast.error("גודל הקובץ חייב להיות פחות מ-500KB");
+      return;
+    }
+    
+    try {
+      const base64 = await handleFileToBase64(file);
+      await axios.post(
+        `${API}/admin/council-logo`,
+        { logo: base64 },
+        { headers: getAuthHeaders() }
+      );
+      toast.success("לוגו המועצה הועלה בהצלחה!");
+      setShowLogoDialog(false);
+      fetchData();
+    } catch (error) {
+      toast.error("שגיאה בהעלאת הלוגו");
+    }
+  };
+
+  const handleDeleteLogo = async () => {
+    if (!window.confirm("האם למחוק את לוגו המועצה?")) return;
+    
+    try {
+      await axios.delete(`${API}/admin/council-logo`, {
+        headers: getAuthHeaders()
+      });
+      toast.success("הלוגו נמחק בהצלחה");
+      setCouncilLogo(null);
+    } catch (error) {
+      toast.error("שגיאה במחיקת הלוגו");
+    }
+  };
+
   const handleLogout = () => {
     logout();
     navigate("/");
