@@ -1007,6 +1007,39 @@ async def delete_council_stamp(user: dict = Depends(require_admin)):
     await db.settings.delete_one({"type": "council_stamp"})
     return {"message": "חותמת הרשות נמחקה בהצלחה"}
 
+# ============== LOGO MANAGEMENT ==============
+
+class LogoUpload(BaseModel):
+    logo: str  # Base64 encoded image
+
+@api_router.post("/admin/council-logo")
+async def upload_council_logo(data: LogoUpload, user: dict = Depends(require_admin)):
+    """Upload council logo"""
+    await db.settings.update_one(
+        {"type": "council_logo"},
+        {"$set": {"logo": data.logo, "updated_at": datetime.now(timezone.utc).isoformat()}},
+        upsert=True
+    )
+    return {"message": "לוגו המועצה הועלה בהצלחה"}
+
+@api_router.get("/admin/council-logo")
+async def get_council_logo(user: dict = Depends(require_admin)):
+    """Get council logo (admin only)"""
+    settings = await db.settings.find_one({"type": "council_logo"}, {"_id": 0})
+    return {"logo": settings.get("logo") if settings else None}
+
+@api_router.get("/public/council-logo")
+async def get_public_council_logo():
+    """Get council logo (public access for landing page)"""
+    settings = await db.settings.find_one({"type": "council_logo"}, {"_id": 0})
+    return {"logo": settings.get("logo") if settings else None}
+
+@api_router.delete("/admin/council-logo")
+async def delete_council_logo(user: dict = Depends(require_admin)):
+    """Delete council logo"""
+    await db.settings.delete_one({"type": "council_logo"})
+    return {"message": "לוגו המועצה נמחק בהצלחה"}
+
 @api_router.get("/certificate/{request_id}")
 async def get_certificate_data(request_id: str, user: dict = Depends(get_current_user)):
     request = await db.requests.find_one({"id": request_id}, {"_id": 0})
