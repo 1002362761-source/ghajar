@@ -533,7 +533,7 @@ const AdminDashboard = () => {
 
           {/* Tabs */}
           <Tabs defaultValue="employees" className="space-y-4">
-            <TabsList className="grid w-full max-w-2xl grid-cols-3">
+            <TabsList className="grid w-full max-w-3xl grid-cols-4">
               <TabsTrigger value="employees" data-testid="employees-tab">
                 <Users className="h-4 w-4 ml-2" />
                 ניהול עובדים
@@ -545,6 +545,10 @@ const AdminDashboard = () => {
               <TabsTrigger value="certificates" data-testid="certificates-tab">
                 <BarChart3 className="h-4 w-4 ml-2" />
                 אישורים שהונפקו
+              </TabsTrigger>
+              <TabsTrigger value="reports" data-testid="reports-tab">
+                <TrendingUp className="h-4 w-4 ml-2" />
+                דוחות ומעבר שנה
               </TabsTrigger>
             </TabsList>
 
