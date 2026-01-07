@@ -44,7 +44,8 @@ import {
 import { toast } from "sonner";
 import { 
   Building2, LogOut, Users, FileText, Clock, CheckCircle, XCircle, 
-  Plus, Trash2, ClipboardList, BarChart3, Eye, Upload, Pen, Stamp, Image, Edit
+  Plus, Trash2, ClipboardList, BarChart3, Eye, Upload, Pen, Stamp, Image, Edit,
+  Download, Calendar, RefreshCw, TrendingUp, ArrowUpDown
 } from "lucide-react";
 import { motion } from "framer-motion";
 
