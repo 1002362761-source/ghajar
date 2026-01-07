@@ -888,38 +888,112 @@ def generate_certificate_html(request: dict) -> str:
 
 @api_router.get("/certificate/{request_id}/pdf")
 async def get_certificate_pdf(request_id: str, user: dict = Depends(get_current_user)):
-    request = await db.requests.find_one({"id": request_id}, {"_id": 0})
-    if not request:
+    request_data = await db.requests.find_one({"id": request_id}, {"_id": 0})
+    if not request_data:
         raise HTTPException(status_code=404, detail="אישור לא נמצא")
     
     # Only owner, clerk who processed, or admin can view
-    if user["role"] == "resident" and request["resident_id"] != user["id"]:
+    if user["role"] == "resident" and request_data["resident_id"] != user["id"]:
         raise HTTPException(status_code=403, detail="אין הרשאה לצפות באישור זה")
     
-    if request["status"] != "approved":
+    if request_data["status"] != "approved":
         raise HTTPException(status_code=400, detail="אישור טרם אושר")
     
-    # Return HTML for client-side PDF generation
-    html_content = generate_certificate_html(request)
+    # Get clerk signature if exists
+    clerk_signature = None
+    if request_data.get("processed_by"):
+        clerk = await db.users.find_one({"id": request_data["processed_by"]}, {"_id": 0, "signature": 1})
+        if clerk and clerk.get("signature"):
+            clerk_signature = clerk["signature"]
     
-    return {"html": html_content, "certificate_number": request['certificate_number']}
+    # Get council stamp
+    settings = await db.settings.find_one({"type": "council_stamp"}, {"_id": 0})
+    council_stamp = settings.get("stamp") if settings else None
+    
+    # Return HTML for client-side PDF generation
+    html_content = generate_certificate_html(request_data, clerk_signature, council_stamp)
+    
+    return {"html": html_content, "certificate_number": request_data['certificate_number']}
 
 @api_router.get("/certificate/{request_id}/html")
 async def get_certificate_html(request_id: str, user: dict = Depends(get_current_user)):
     """Return HTML for printing/PDF generation"""
-    request = await db.requests.find_one({"id": request_id}, {"_id": 0})
-    if not request:
+    request_data = await db.requests.find_one({"id": request_id}, {"_id": 0})
+    if not request_data:
         raise HTTPException(status_code=404, detail="אישור לא נמצא")
     
-    if user["role"] == "resident" and request["resident_id"] != user["id"]:
+    if user["role"] == "resident" and request_data["resident_id"] != user["id"]:
         raise HTTPException(status_code=403, detail="אין הרשאה לצפות באישור זה")
     
-    if request["status"] != "approved":
+    if request_data["status"] != "approved":
         raise HTTPException(status_code=400, detail="אישור טרם אושר")
     
+    # Get clerk signature if exists
+    clerk_signature = None
+    if request_data.get("processed_by"):
+        clerk = await db.users.find_one({"id": request_data["processed_by"]}, {"_id": 0, "signature": 1})
+        if clerk and clerk.get("signature"):
+            clerk_signature = clerk["signature"]
+    
+    # Get council stamp
+    settings = await db.settings.find_one({"type": "council_stamp"}, {"_id": 0})
+    council_stamp = settings.get("stamp") if settings else None
+    
     from fastapi.responses import HTMLResponse
-    html_content = generate_certificate_html(request)
+    html_content = generate_certificate_html(request_data, clerk_signature, council_stamp)
     return HTMLResponse(content=html_content)
+
+# ============== SIGNATURE & STAMP MANAGEMENT ==============
+
+class SignatureUpload(BaseModel):
+    signature: str  # Base64 encoded image
+
+class StampUpload(BaseModel):
+    stamp: str  # Base64 encoded image
+
+@api_router.post("/admin/employees/{employee_id}/signature")
+async def upload_employee_signature(employee_id: str, data: SignatureUpload, user: dict = Depends(require_admin)):
+    """Upload signature for an employee"""
+    employee = await db.users.find_one({"id": employee_id, "role": {"$in": ["clerk", "admin"]}})
+    if not employee:
+        raise HTTPException(status_code=404, detail="עובד לא נמצא")
+    
+    await db.users.update_one(
+        {"id": employee_id},
+        {"$set": {"signature": data.signature}}
+    )
+    return {"message": "החתימה הועלתה בהצלחה"}
+
+@api_router.delete("/admin/employees/{employee_id}/signature")
+async def delete_employee_signature(employee_id: str, user: dict = Depends(require_admin)):
+    """Delete signature for an employee"""
+    await db.users.update_one(
+        {"id": employee_id},
+        {"$unset": {"signature": ""}}
+    )
+    return {"message": "החתימה נמחקה בהצלחה"}
+
+@api_router.post("/admin/council-stamp")
+async def upload_council_stamp(data: StampUpload, user: dict = Depends(require_admin)):
+    """Upload council official stamp"""
+    await db.settings.update_one(
+        {"type": "council_stamp"},
+        {"$set": {"stamp": data.stamp, "updated_at": datetime.now(timezone.utc).isoformat()}},
+        upsert=True
+    )
+    return {"message": "חותמת הרשות הועלתה בהצלחה"}
+
+@api_router.get("/admin/council-stamp")
+async def get_council_stamp(user: dict = Depends(require_admin)):
+    """Get council official stamp"""
+    settings = await db.settings.find_one({"type": "council_stamp"}, {"_id": 0})
+    return {"stamp": settings.get("stamp") if settings else None}
+
+@api_router.delete("/admin/council-stamp")
+async def delete_council_stamp(user: dict = Depends(require_admin)):
+    """Delete council official stamp"""
+    await db.settings.delete_one({"type": "council_stamp"})
+    return {"message": "חותמת הרשות נמחקה בהצלחה"}
 
 @api_router.get("/certificate/{request_id}")
 async def get_certificate_data(request_id: str, user: dict = Depends(get_current_user)):
