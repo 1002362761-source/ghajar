@@ -899,21 +899,27 @@ async def get_certificate_pdf(request_id: str, user: dict = Depends(get_current_
     if request["status"] != "approved":
         raise HTTPException(status_code=400, detail="אישור טרם אושר")
     
-    # Generate PDF using WeasyPrint
-    from weasyprint import HTML, CSS
-    
+    # Return HTML for client-side PDF generation
     html_content = generate_certificate_html(request)
     
-    # Convert HTML to PDF
-    pdf_buffer = BytesIO()
-    HTML(string=html_content).write_pdf(pdf_buffer)
-    pdf_buffer.seek(0)
+    return {"html": html_content, "certificate_number": request['certificate_number']}
+
+@api_router.get("/certificate/{request_id}/html")
+async def get_certificate_html(request_id: str, user: dict = Depends(get_current_user)):
+    """Return HTML for printing/PDF generation"""
+    request = await db.requests.find_one({"id": request_id}, {"_id": 0})
+    if not request:
+        raise HTTPException(status_code=404, detail="אישור לא נמצא")
     
-    return StreamingResponse(
-        pdf_buffer,
-        media_type="application/pdf",
-        headers={"Content-Disposition": f"attachment; filename=certificate_{request['certificate_number'].replace('/', '_')}.pdf"}
-    )
+    if user["role"] == "resident" and request["resident_id"] != user["id"]:
+        raise HTTPException(status_code=403, detail="אין הרשאה לצפות באישור זה")
+    
+    if request["status"] != "approved":
+        raise HTTPException(status_code=400, detail="אישור טרם אושר")
+    
+    from fastapi.responses import HTMLResponse
+    html_content = generate_certificate_html(request)
+    return HTMLResponse(content=html_content)
 
 @api_router.get("/certificate/{request_id}")
 async def get_certificate_data(request_id: str, user: dict = Depends(get_current_user)):
