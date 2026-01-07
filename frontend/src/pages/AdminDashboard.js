@@ -801,6 +801,18 @@ const AdminDashboard = () => {
                                   >
                                     <Eye className="h-4 w-4" />
                                   </Button>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="text-red-500 hover:text-red-700 hover:bg-red-50"
+                                    onClick={() => {
+                                      setCertToDelete(cert);
+                                      setShowDeleteCertConfirm(true);
+                                    }}
+                                    data-testid={`delete-cert-${cert.id}`}
+                                  >
+                                    <Trash2 className="h-4 w-4" />
+                                  </Button>
                                 </div>
                               </TableCell>
                             </TableRow>
