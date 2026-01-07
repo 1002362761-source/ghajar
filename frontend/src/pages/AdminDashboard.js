@@ -49,12 +49,15 @@ const AdminDashboard = () => {
   const [showAddEmployee, setShowAddEmployee] = useState(false);
   const [addingEmployee, setAddingEmployee] = useState(false);
   const [councilStamp, setCouncilStamp] = useState(null);
+  const [councilLogo, setCouncilLogo] = useState(null);
   const [selectedEmployee, setSelectedEmployee] = useState(null);
   const [showSignatureDialog, setShowSignatureDialog] = useState(false);
   const [showStampDialog, setShowStampDialog] = useState(false);
+  const [showLogoDialog, setShowLogoDialog] = useState(false);
   
   const signatureInputRef = useRef(null);
   const stampInputRef = useRef(null);
+  const logoInputRef = useRef(null);
   
   const [newEmployee, setNewEmployee] = useState({
     id_number: "",
