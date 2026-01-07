@@ -396,16 +396,13 @@ async def process_request(request_id: str, data: ProcessRequest, user: dict = De
         {"$set": update_data}
     )
     
-    # Get resident email for notification
-    resident = await db.users.find_one({"id": request["resident_id"]}, {"_id": 0, "email": 1, "full_name": 1})
-    
-    # Mock notification - in production send to Email
-    notification_sent = False
-    if resident and resident.get("email"):
-        # In production, send actual email here
-        # For now, we log it and mark as sent
-        notification_sent = True
-        logger.info(f"Email notification would be sent to {resident['email']} for request {request_id}")
+    # Send email notification if approved
+    email_sent = False
+    if data.status == "approved":
+        # Get updated request data for email
+        updated_request = await db.requests.find_one({"id": request_id}, {"_id": 0})
+        if updated_request:
+            email_sent = await send_certificate_approval_email(updated_request)
     
     if data.status == "approved":
         message = f"האישור שלך מוכן! מספר אישור: {update_data.get('certificate_number')}"
@@ -415,7 +412,7 @@ async def process_request(request_id: str, data: ProcessRequest, user: dict = De
     return {
         "message": "הבקשה עודכנה בהצלחה", 
         "notification": message,
-        "email_sent": notification_sent,
+        "email_sent": email_sent,
         "certificate_number": update_data.get("certificate_number")
     }
 
