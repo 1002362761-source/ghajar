@@ -922,8 +922,12 @@ async def get_certificate_pdf(request_id: str, user: dict = Depends(get_current_
     settings = await db.settings.find_one({"type": "council_stamp"}, {"_id": 0})
     council_stamp = settings.get("stamp") if settings else None
     
+    # Get council logo
+    logo_settings = await db.settings.find_one({"type": "council_logo"}, {"_id": 0})
+    council_logo = logo_settings.get("logo") if logo_settings else None
+    
     # Return HTML for client-side PDF generation
-    html_content = generate_certificate_html(request_data, clerk_signature, council_stamp)
+    html_content = generate_certificate_html(request_data, clerk_signature, council_stamp, council_logo)
     
     return {"html": html_content, "certificate_number": request_data['certificate_number']}
 
