@@ -241,7 +241,7 @@ test_plan:
 
 agent_communication:
   - agent: "main"
-    message: "Implemented all P0 features: 1) Added edit/delete buttons for employees in admin dashboard with confirmation dialogs 2) Added delete button for certificates with confirmation dialog 3) Updated PDF CSS to fit on single A4 page. Please test all new functionality - login as admin (000000000/admin123) and verify: (a) Edit employee works (b) Delete employee works with confirmation (c) Delete certificate works with confirmation (d) PDF prints on single page"
+    message: "Implemented all future features: 1) Email notifications via Resend (configured with Emergent LLM Key) 2) QR code on certificate for verification 3) Reports tab with clerk statistics, Excel export, and year transition 4) Clerk dashboard now shows personal stats (total, this year, this month) 5) Sortable certificates table. Please test: (a) Reports tab in admin dashboard (b) Export to Excel (c) Year transition (d) Clerk statistics card (e) QR code on certificate PDF"
   - agent: "testing"
     message: "✅ BACKEND TESTING COMPLETE: All P0 features tested successfully! Employee Edit API (PUT /api/admin/employees/{id}) - WORKING: Updates employee details and persists changes. Employee Delete API (DELETE /api/admin/employees/{id}) - WORKING: Deletes employees and removes from system. Certificate Delete API (DELETE /api/admin/certificates/{id}) - WORKING: Deletes certificates successfully. Certificate PDF HTML Generation - WORKING: Single A4 page optimizations confirmed with all required CSS constraints. All backend APIs functioning correctly with proper authentication. 15/15 tests passed (100% success rate)."
   - agent: "testing"
