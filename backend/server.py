@@ -557,6 +557,11 @@ def generate_certificate_html(request: dict, clerk_signature: str = None, counci
     other_details = request.get('other_details') or '_______________'
     processed_by_name = request.get('processed_by_name', '')
     
+    # Generate QR code for verification
+    qr_data = f"CERT:{request.get('certificate_number')}|ID:{request.get('resident_id_number')}|DATE:{processed_date}"
+    qr_code_base64 = generate_qr_code_base64(qr_data)
+    qr_html = f'<img src="{qr_code_base64}" style="width: 50px; height: 50px;" />'
+    
     # Signature and stamp HTML
     signature_html = f'<img src="{clerk_signature}" style="max-height: 40px; max-width: 80px;" />' if clerk_signature else '<div style="border-top: 1px solid #333; width: 80px; margin-top: 25px;"></div>'
     stamp_html = f'<img src="{council_stamp}" style="width: 60px; height: 60px; object-fit: contain;" />' if council_stamp else '''<div style="width: 60px; height: 60px; border: 2px solid #0f766e; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
