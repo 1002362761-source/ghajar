@@ -639,6 +639,9 @@ class GhajarAPITester:
             self.test_certificate_numbering,
             self.test_add_employee,
             self.test_clerk_login,
+            self.test_employee_edit_api,
+            self.test_employee_delete_api,
+            self.test_certificate_delete_api,
             self.test_admin_stats,
             self.test_certificate_pdf_generation
         ]
