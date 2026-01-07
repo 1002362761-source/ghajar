@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "../co
 import { Badge } from "../components/ui/badge";
 import { Checkbox } from "../components/ui/checkbox";
 import { Label } from "../components/ui/label";
+import { Input } from "../components/ui/input";
 import { Textarea } from "../components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../components/ui/tabs";
 import {
@@ -19,7 +20,7 @@ import {
 import { toast } from "sonner";
 import { 
   Building2, LogOut, FileText, Clock, CheckCircle, XCircle, 
-  User, Calendar, MapPin, ClipboardList, LayoutDashboard
+  User, Calendar, MapPin, ClipboardList, LayoutDashboard, Printer, Eye, Download
 } from "lucide-react";
 import { motion } from "framer-motion";
 
@@ -33,6 +34,7 @@ const ClerkDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [selectedRequest, setSelectedRequest] = useState(null);
   const [processing, setProcessing] = useState(false);
+  const [loadingSettings, setLoadingSettings] = useState(false);
   
   const [verifications, setVerifications] = useState({
     arnona_verified: false,
@@ -43,6 +45,11 @@ const ClerkDashboard = () => {
     electricity_bill_verified: false,
     other_verified: false,
     other_details: ""
+  });
+  const [residenceDates, setResidenceDates] = useState({
+    start_date: "",
+    end_date: "",
+    until_present: true
   });
   const [rejectionReason, setRejectionReason] = useState("");
 
@@ -63,6 +70,47 @@ const ClerkDashboard = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const loadResidentSettings = async (residentId, request) => {
+    setLoadingSettings(true);
+    try {
+      const response = await axios.get(`${API}/resident/${residentId}/settings`, {
+        headers: getAuthHeaders()
+      });
+      
+      if (response.data && Object.keys(response.data).length > 0) {
+        // Load saved verification settings
+        setVerifications({
+          arnona_verified: response.data.arnona_verified || false,
+          id_card_verified: response.data.id_card_verified || false,
+          children_education_verified: response.data.children_education_verified || false,
+          rent_contract_verified: response.data.rent_contract_verified || false,
+          water_bill_verified: response.data.water_bill_verified || false,
+          electricity_bill_verified: response.data.electricity_bill_verified || false,
+          other_verified: response.data.other_verified || false,
+          other_details: response.data.other_details || ""
+        });
+        toast.info("הסימונים הקודמים נטענו אוטומטית");
+      }
+    } catch (error) {
+      // No saved settings, use defaults
+    } finally {
+      setLoadingSettings(false);
+    }
+    
+    // Set residence dates from request
+    setResidenceDates({
+      start_date: request.residence_start_date || "",
+      end_date: request.residence_end_date || "",
+      until_present: !request.residence_end_date
+    });
+  };
+
+  const handleSelectRequest = async (request) => {
+    setSelectedRequest(request);
+    resetForm();
+    await loadResidentSettings(request.resident_id, request);
   };
 
   const handleProcess = async (status) => {
@@ -86,17 +134,27 @@ const ClerkDashboard = () => {
     
     setProcessing(true);
     try {
-      await axios.put(
+      const response = await axios.put(
         `${API}/requests/${selectedRequest.id}/process`,
         {
           ...verifications,
           status,
-          rejection_reason: status === "rejected" ? rejectionReason : null
+          rejection_reason: status === "rejected" ? rejectionReason : null,
+          residence_start_date: residenceDates.start_date,
+          residence_end_date: residenceDates.until_present ? null : residenceDates.end_date
         },
         { headers: getAuthHeaders() }
       );
       
-      toast.success(status === "approved" ? "הבקשה אושרה בהצלחה!" : "הבקשה נדחתה");
+      if (status === "approved") {
+        toast.success(`הבקשה אושרה בהצלחה! מספר אישור: ${response.data.certificate_number}`);
+        if (response.data.email_sent) {
+          toast.info("התראה נשלחה למייל התושב");
+        }
+      } else {
+        toast.success("הבקשה נדחתה");
+      }
+      
       setSelectedRequest(null);
       resetForm();
       fetchData();
@@ -105,6 +163,28 @@ const ClerkDashboard = () => {
       toast.error(message);
     } finally {
       setProcessing(false);
+    }
+  };
+
+  const handlePrintCertificate = async (requestId) => {
+    try {
+      const response = await axios.get(`${API}/certificate/${requestId}/pdf`, {
+        headers: getAuthHeaders()
+      });
+      
+      const printWindow = window.open('', '_blank', 'width=800,height=1000');
+      printWindow.document.write(response.data.html);
+      printWindow.document.close();
+      
+      printWindow.onload = () => {
+        setTimeout(() => {
+          printWindow.print();
+        }, 1000);
+      };
+      
+      toast.success("האישור נפתח להדפסה");
+    } catch (error) {
+      toast.error("שגיאה בהכנת האישור להדפסה");
     }
   };
 
@@ -118,6 +198,11 @@ const ClerkDashboard = () => {
       electricity_bill_verified: false,
       other_verified: false,
       other_details: ""
+    });
+    setResidenceDates({
+      start_date: "",
+      end_date: "",
+      until_present: true
     });
     setRejectionReason("");
   };
@@ -267,7 +352,7 @@ const ClerkDashboard = () => {
                       {pendingRequests.map((request) => (
                         <div
                           key={request.id}
-                          onClick={() => setSelectedRequest(request)}
+                          onClick={() => handleSelectRequest(request)}
                           className="p-4 bg-slate-50 rounded-lg cursor-pointer hover:bg-slate-100 transition-colors"
                           data-testid={`pending-request-${request.id}`}
                         >
@@ -295,6 +380,7 @@ const ClerkDashboard = () => {
               <Card>
                 <CardHeader>
                   <CardTitle>בקשות שטופלו על ידי</CardTitle>
+                  <CardDescription>ניתן להדפיס אישורים שאושרו</CardDescription>
                 </CardHeader>
                 <CardContent>
                   {myProcessed.length === 0 ? (
@@ -314,14 +400,36 @@ const ClerkDashboard = () => {
                               <p className="font-medium text-slate-900">{request.resident_name}</p>
                               <p className="text-sm text-slate-500">ת.ז: {request.resident_id_number}</p>
                               {request.certificate_number && (
-                                <p className="text-sm text-teal-600">אישור מס' {request.certificate_number}</p>
+                                <p className="text-sm text-teal-600 font-medium">אישור מס' {request.certificate_number}</p>
                               )}
                             </div>
-                            <div className="text-left">
-                              {getStatusBadge(request.status)}
-                              <p className="text-xs text-slate-400 mt-1">
-                                {new Date(request.processed_at).toLocaleDateString('he-IL')}
-                              </p>
+                            <div className="flex items-center gap-3">
+                              <div className="text-left">
+                                {getStatusBadge(request.status)}
+                                <p className="text-xs text-slate-400 mt-1">
+                                  {new Date(request.processed_at).toLocaleDateString('he-IL')}
+                                </p>
+                              </div>
+                              {request.status === "approved" && (
+                                <div className="flex gap-2">
+                                  <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => navigate(`/certificate/${request.id}`)}
+                                    data-testid={`view-cert-${request.id}`}
+                                  >
+                                    <Eye className="h-4 w-4" />
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    onClick={() => handlePrintCertificate(request.id)}
+                                    data-testid={`print-cert-${request.id}`}
+                                  >
+                                    <Printer className="h-4 w-4 ml-1" />
+                                    הדפסה
+                                  </Button>
+                                </div>
+                              )}
                             </div>
                           </div>
                         </div>
@@ -341,7 +449,7 @@ const ClerkDashboard = () => {
           <DialogHeader>
             <DialogTitle>עיבוד בקשת אישור תושבות</DialogTitle>
             <DialogDescription>
-              סמנו את אמצעי האימות ואשרו או דחו את הבקשה
+              סמנו את אמצעי האימות, עדכנו תאריכים במידת הצורך, ואשרו או דחו את הבקשה
             </DialogDescription>
           </DialogHeader>
           
@@ -371,13 +479,53 @@ const ClerkDashboard = () => {
                       <span className="text-slate-500">שנת לידה:</span>
                       <span className="mr-2 font-medium">{selectedRequest.resident_birth_year}</span>
                     </div>
-                    <div>
-                      <span className="text-slate-500">תושב מתאריך:</span>
-                      <span className="mr-2 font-medium" dir="ltr">{selectedRequest.residence_start_date}</span>
+                  </div>
+                </CardContent>
+              </Card>
+
+              {/* Residence Dates - Editable */}
+              <Card className="border-teal-200 bg-teal-50/50">
+                <CardContent className="p-4">
+                  <h4 className="font-semibold mb-3 flex items-center gap-2 text-teal-700">
+                    <Calendar className="h-4 w-4" />
+                    תאריכי תושבות (ניתן לעריכה)
+                  </h4>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="start_date">מתאריך</Label>
+                      <Input
+                        id="start_date"
+                        type="date"
+                        value={residenceDates.start_date}
+                        onChange={(e) => setResidenceDates(prev => ({ ...prev, start_date: e.target.value }))}
+                        data-testid="residence-start-date"
+                        dir="ltr"
+                      />
                     </div>
-                    <div>
-                      <span className="text-slate-500">עד תאריך:</span>
-                      <span className="mr-2 font-medium">{selectedRequest.residence_end_date || "עד בכלל"}</span>
+                    <div className="space-y-2">
+                      <div className="flex items-center gap-2 mb-2">
+                        <Checkbox
+                          id="until_present"
+                          checked={residenceDates.until_present}
+                          onCheckedChange={(checked) => setResidenceDates(prev => ({ 
+                            ...prev, 
+                            until_present: checked,
+                            end_date: checked ? "" : prev.end_date
+                          }))}
+                        />
+                        <Label htmlFor="until_present" className="cursor-pointer text-sm">
+                          עד היום (ועד בכלל)
+                        </Label>
+                      </div>
+                      {!residenceDates.until_present && (
+                        <Input
+                          type="date"
+                          value={residenceDates.end_date}
+                          onChange={(e) => setResidenceDates(prev => ({ ...prev, end_date: e.target.value }))}
+                          data-testid="residence-end-date"
+                          dir="ltr"
+                        />
+                      )}
                     </div>
                   </div>
                 </CardContent>
@@ -386,7 +534,12 @@ const ClerkDashboard = () => {
               {/* Verification Checkboxes */}
               <Card>
                 <CardContent className="p-4">
-                  <h4 className="font-semibold mb-3">אמצעי אימות</h4>
+                  <h4 className="font-semibold mb-3 flex items-center justify-between">
+                    <span>אמצעי אימות</span>
+                    {loadingSettings && (
+                      <span className="text-xs text-slate-500">טוען הגדרות קודמות...</span>
+                    )}
+                  </h4>
                   <div className="space-y-3">
                     {verificationOptions.map((option) => (
                       <div key={option.key} className="flex items-center gap-2">
@@ -430,6 +583,11 @@ const ClerkDashboard = () => {
                 />
               </div>
 
+              {/* Info about email notification */}
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-sm text-blue-700">
+                <p>📧 בעת אישור הבקשה, התושב יקבל התראה למייל עם העתק מהאישור (אם יש כתובת מייל)</p>
+              </div>
+
               {/* Action Buttons */}
               <div className="flex gap-3 justify-end">
                 <Button
@@ -454,7 +612,7 @@ const ClerkDashboard = () => {
                   className="bg-emerald-600 hover:bg-emerald-700"
                 >
                   <CheckCircle className="h-4 w-4 ml-2" />
-                  אישור
+                  אישור והנפקה
                 </Button>
               </div>
             </div>
