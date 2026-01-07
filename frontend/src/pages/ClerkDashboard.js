@@ -61,12 +61,14 @@ const ClerkDashboard = () => {
 
   const fetchData = async () => {
     try {
-      const [pendingRes, processedRes] = await Promise.all([
+      const [pendingRes, processedRes, statsRes] = await Promise.all([
         axios.get(`${API}/requests/pending`, { headers: getAuthHeaders() }),
-        axios.get(`${API}/requests/processed-by-me`, { headers: getAuthHeaders() })
+        axios.get(`${API}/requests/processed-by-me`, { headers: getAuthHeaders() }),
+        axios.get(`${API}/clerk/my-stats`, { headers: getAuthHeaders() }).catch(() => ({ data: null }))
       ]);
       setPendingRequests(pendingRes.data);
       setMyProcessed(processedRes.data);
+      setMyStats(statsRes.data);
     } catch (error) {
       toast.error("שגיאה בטעינת הנתונים");
     } finally {
