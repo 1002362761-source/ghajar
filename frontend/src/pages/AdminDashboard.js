@@ -14,7 +14,18 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
+  DialogFooter,
 } from "../components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "../components/ui/alert-dialog";
 import {
   Select,
   SelectContent,
@@ -33,7 +44,7 @@ import {
 import { toast } from "sonner";
 import { 
   Building2, LogOut, Users, FileText, Clock, CheckCircle, XCircle, 
-  Plus, Trash2, ClipboardList, BarChart3, Eye, Upload, Pen, Stamp, Image
+  Plus, Trash2, ClipboardList, BarChart3, Eye, Upload, Pen, Stamp, Image, Edit
 } from "lucide-react";
 import { motion } from "framer-motion";
 
