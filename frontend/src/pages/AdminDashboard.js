@@ -728,7 +728,7 @@ const AdminDashboard = () => {
                       ))}
                     </div>
                     <p className="text-[10px] text-slate-500 mt-2 text-center">
-                      * העלאה בלשונית "ניהול עובדים"
+                      * העלאה בלשונית &quot;ניהול עובדים&quot;
                     </p>
                   </CardContent>
                 </Card>
