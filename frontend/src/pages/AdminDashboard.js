@@ -145,16 +145,69 @@ const AdminDashboard = () => {
   };
 
   const handleDeleteEmployee = async (employeeId) => {
-    if (!window.confirm("האם אתה בטוח שברצונך להסיר עובד זה?")) return;
-    
     try {
       await axios.delete(`${API}/admin/employees/${employeeId}`, {
         headers: getAuthHeaders()
       });
       toast.success("העובד הוסר בהצלחה");
+      setShowDeleteConfirm(false);
+      setEmployeeToDelete(null);
       fetchData();
     } catch (error) {
       const message = error.response?.data?.detail || "שגיאה בהסרת עובד";
+      toast.error(message);
+    }
+  };
+
+  const handleEditEmployee = (employee) => {
+    setEditingEmployee({
+      id: employee.id,
+      full_name: employee.full_name,
+      phone: employee.phone,
+      email: employee.email || "",
+      role: employee.role,
+      password: ""
+    });
+    setShowEditEmployeeDialog(true);
+  };
+
+  const handleUpdateEmployee = async (e) => {
+    e.preventDefault();
+    try {
+      const updateData = {
+        full_name: editingEmployee.full_name,
+        phone: editingEmployee.phone,
+        email: editingEmployee.email || null,
+        role: editingEmployee.role
+      };
+      if (editingEmployee.password) {
+        updateData.password = editingEmployee.password;
+      }
+      
+      await axios.put(`${API}/admin/employees/${editingEmployee.id}`, updateData, {
+        headers: getAuthHeaders()
+      });
+      toast.success("פרטי העובד עודכנו בהצלחה!");
+      setShowEditEmployeeDialog(false);
+      setEditingEmployee({ id: "", full_name: "", phone: "", email: "", role: "", password: "" });
+      fetchData();
+    } catch (error) {
+      const message = error.response?.data?.detail || "שגיאה בעדכון פרטי העובד";
+      toast.error(message);
+    }
+  };
+
+  const handleDeleteCertificate = async (certId) => {
+    try {
+      await axios.delete(`${API}/admin/certificates/${certId}`, {
+        headers: getAuthHeaders()
+      });
+      toast.success("האישור נמחק בהצלחה");
+      setShowDeleteCertConfirm(false);
+      setCertToDelete(null);
+      fetchData();
+    } catch (error) {
+      const message = error.response?.data?.detail || "שגיאה במחיקת האישור";
       toast.error(message);
     }
   };
