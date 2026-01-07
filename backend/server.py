@@ -568,8 +568,8 @@ def generate_certificate_html(request: dict, clerk_signature: str = None, counci
             @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700&family=Assistant:wght@400;500;600&display=swap');
             
             @page {
-                size: A4;
-                margin: 10mm;
+                size: A4 portrait;
+                margin: 8mm;
             }
             
             * {
@@ -579,151 +579,154 @@ def generate_certificate_html(request: dict, clerk_signature: str = None, counci
             }
             
             html, body {
-                height: 100%;
+                width: 210mm;
+                height: 297mm;
+                overflow: hidden;
             }
             
             body {
                 font-family: 'Assistant', 'Heebo', Arial, sans-serif;
-                font-size: 9pt;
-                line-height: 1.3;
+                font-size: 8pt;
+                line-height: 1.25;
                 direction: rtl;
                 color: #1a1a1a;
-                padding: 5mm;
+                padding: 6mm;
             }
             
             .container {
                 width: 100%;
-                max-width: 190mm;
+                max-width: 194mm;
+                max-height: 281mm;
                 margin: 0 auto;
-                height: 277mm;
                 display: flex;
                 flex-direction: column;
+                overflow: hidden;
             }
             
             .header {
                 text-align: center;
                 border-bottom: 2px double #0f766e;
-                padding-bottom: 8px;
-                margin-bottom: 8px;
+                padding-bottom: 6px;
+                margin-bottom: 6px;
             }
             
             .header h1 {
-                font-size: 18pt;
+                font-size: 16pt;
                 font-weight: 700;
                 color: #0f766e;
-                margin-bottom: 2px;
+                margin-bottom: 1px;
             }
             
             .header .subtitle {
-                font-size: 10pt;
+                font-size: 9pt;
                 color: #666;
             }
             
             .title-section {
                 text-align: center;
-                margin: 8px 0;
-                padding: 8px;
+                margin: 5px 0;
+                padding: 6px;
                 background: #f0fdf9;
                 border: 1px solid #0f766e;
-                border-radius: 4px;
+                border-radius: 3px;
             }
             
             .title-section h2 {
-                font-size: 14pt;
+                font-size: 12pt;
                 font-weight: 700;
                 color: #0f766e;
-                margin-bottom: 4px;
+                margin-bottom: 2px;
             }
             
             .title-section .legal {
-                font-size: 7pt;
+                font-size: 6pt;
                 color: #555;
             }
             
             .cert-number {
-                margin: 8px 0;
-                padding: 6px 10px;
+                margin: 5px 0;
+                padding: 4px 8px;
                 background: #fef3c7;
                 border: 1px solid #f59e0b;
-                border-radius: 4px;
+                border-radius: 3px;
                 display: inline-block;
             }
             
             .cert-number strong {
-                font-size: 12pt;
+                font-size: 10pt;
                 color: #92400e;
             }
             
             .section {
-                margin: 6px 0;
-                padding: 8px;
+                margin: 4px 0;
+                padding: 6px;
                 border: 1px solid #e5e7eb;
-                border-radius: 4px;
+                border-radius: 3px;
             }
             
             .section-title {
                 font-weight: 600;
-                font-size: 9pt;
+                font-size: 8pt;
                 color: #0f766e;
-                margin-bottom: 6px;
+                margin-bottom: 4px;
                 border-bottom: 1px solid #e5e7eb;
-                padding-bottom: 3px;
+                padding-bottom: 2px;
             }
             
             .confirm-text {
                 text-align: center;
-                font-size: 10pt;
-                margin: 8px 0;
+                font-size: 9pt;
+                margin: 5px 0;
             }
             
             .details-grid {
                 display: grid;
                 grid-template-columns: 1fr 1fr;
-                gap: 4px;
+                gap: 3px;
             }
             
             .detail-item {
-                padding: 2px 0;
+                padding: 1px 0;
             }
             
             .detail-label {
                 font-weight: 500;
                 color: #666;
-                font-size: 7pt;
+                font-size: 6pt;
             }
             
             .detail-value {
                 font-weight: 600;
-                font-size: 9pt;
+                font-size: 8pt;
             }
             
             .residence-box {
                 text-align: center;
-                padding: 8px;
+                padding: 6px;
                 background: #f0fdf9;
                 border: 1px solid #0f766e;
-                border-radius: 4px;
-                margin: 6px 0;
+                border-radius: 3px;
+                margin: 4px 0;
             }
             
             .residence-box .village {
                 font-weight: 700;
                 color: #0f766e;
-                font-size: 11pt;
+                font-size: 10pt;
             }
             
             .checkboxes {
                 display: grid;
                 grid-template-columns: 1fr 1fr;
-                gap: 3px;
+                gap: 2px;
             }
             
             .checkbox-item {
-                padding: 2px 4px;
-                font-size: 8pt;
+                padding: 1px 3px;
+                font-size: 7pt;
                 display: flex;
                 align-items: center;
-                gap: 3px;
+                gap: 2px;
             }
             
             .checkbox-item.checked {
@@ -732,33 +735,33 @@ def generate_certificate_html(request: dict, clerk_signature: str = None, counci
             }
             
             .checkbox {
-                font-size: 11pt;
+                font-size: 10pt;
                 line-height: 1;
             }
             
             .declaration {
-                font-size: 7pt;
-                line-height: 1.4;
-                padding: 8px;
+                font-size: 6pt;
+                line-height: 1.3;
+                padding: 6px;
                 background: #f9fafb;
                 border: 1px solid #e5e7eb;
-                border-radius: 4px;
-                margin: 6px 0;
+                border-radius: 3px;
+                margin: 4px 0;
             }
             
             .declaration-title {
                 font-weight: 700;
-                margin-bottom: 4px;
+                margin-bottom: 3px;
                 color: #374151;
-                font-size: 8pt;
+                font-size: 7pt;
             }
             
             .signature-section {
                 display: grid;
                 grid-template-columns: 1fr auto 1fr;
-                gap: 15px;
-                margin-top: 10px;
-                padding-top: 10px;
+                gap: 10px;
+                margin-top: 8px;
+                padding-top: 8px;
                 border-top: 1px solid #e5e7eb;
             }
             
@@ -767,14 +770,14 @@ def generate_certificate_html(request: dict, clerk_signature: str = None, counci
             }
             
             .signature-box .label {
-                font-size: 7pt;
+                font-size: 6pt;
                 color: #666;
-                margin-bottom: 3px;
+                margin-bottom: 2px;
             }
             
             .signature-box .value {
                 font-weight: 600;
-                font-size: 9pt;
+                font-size: 8pt;
             }
             
             .stamp-container {
@@ -786,27 +789,39 @@ def generate_certificate_html(request: dict, clerk_signature: str = None, counci
             .footer {
                 text-align: center;
                 margin-top: auto;
-                padding-top: 6px;
+                padding-top: 4px;
                 border-top: 1px solid #e5e7eb;
-                font-size: 7pt;
+                font-size: 6pt;
                 color: #666;
             }
             
             .digital-signature-notice {
                 background: #e0f2fe;
                 border: 1px solid #0284c7;
-                border-radius: 4px;
-                padding: 4px 8px;
-                margin-top: 6px;
-                font-size: 7pt;
+                border-radius: 3px;
+                padding: 3px 6px;
+                margin-top: 4px;
+                font-size: 6pt;
                 color: #0369a1;
                 text-align: center;
             }
             
             @media print {
+                html, body {
+                    width: 210mm;
+                    height: 297mm;
+                    margin: 0;
+                    padding: 0;
+                }
                 body {
                     -webkit-print-color-adjust: exact;
                     print-color-adjust: exact;
+                    padding: 6mm;
+                }
+                .container {
+                    page-break-inside: avoid;
+                    page-break-after: avoid;
+                    page-break-before: avoid;
                 }
             }
         </style>
