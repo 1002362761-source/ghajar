@@ -493,7 +493,62 @@ const AdminDashboard = () => {
 
             {/* Stamps & Signatures Tab */}
             <TabsContent value="stamps">
-              <div className="grid md:grid-cols-2 gap-6">
+              <div className="grid md:grid-cols-3 gap-6">
+                {/* Council Logo */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Image className="h-5 w-5 text-teal-700" />
+                      לוגו המועצה
+                    </CardTitle>
+                    <CardDescription>
+                      לוגו שיופיע בדף הראשי ובאישורים
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {councilLogo ? (
+                      <div className="text-center space-y-4">
+                        <div className="p-4 bg-slate-50 rounded-lg inline-block">
+                          <img 
+                            src={councilLogo} 
+                            alt="לוגו המועצה" 
+                            className="max-h-24 max-w-24 object-contain mx-auto"
+                          />
+                        </div>
+                        <div className="flex gap-2 justify-center">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => setShowLogoDialog(true)}
+                          >
+                            <Upload className="h-3 w-3 ml-1" />
+                            החלפה
+                          </Button>
+                          <Button
+                            variant="destructive"
+                            size="sm"
+                            onClick={handleDeleteLogo}
+                          >
+                            <Trash2 className="h-3 w-3 ml-1" />
+                            מחיקה
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-center py-6">
+                        <div className="w-16 h-16 border-2 border-dashed border-slate-300 rounded-lg mx-auto mb-3 flex items-center justify-center">
+                          <Image className="h-8 w-8 text-slate-300" />
+                        </div>
+                        <p className="text-slate-500 text-sm mb-3">לא הועלה לוגו</p>
+                        <Button size="sm" onClick={() => setShowLogoDialog(true)} data-testid="upload-logo-btn">
+                          <Upload className="h-3 w-3 ml-1" />
+                          העלאת לוגו
+                        </Button>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
                 {/* Council Stamp */}
                 <Card>
                   <CardHeader>
@@ -502,7 +557,7 @@ const AdminDashboard = () => {
                       חותמת הרשות
                     </CardTitle>
                     <CardDescription>
-                      חותמת רשמית שתופיע על כל האישורים
+                      חותמת רשמית לאישורים
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
@@ -512,34 +567,36 @@ const AdminDashboard = () => {
                           <img 
                             src={councilStamp} 
                             alt="חותמת הרשות" 
-                            className="max-h-32 max-w-32 object-contain mx-auto"
+                            className="max-h-24 max-w-24 object-contain mx-auto"
                           />
                         </div>
                         <div className="flex gap-2 justify-center">
                           <Button
                             variant="outline"
+                            size="sm"
                             onClick={() => setShowStampDialog(true)}
                           >
-                            <Upload className="h-4 w-4 ml-2" />
-                            החלפת חותמת
+                            <Upload className="h-3 w-3 ml-1" />
+                            החלפה
                           </Button>
                           <Button
                             variant="destructive"
+                            size="sm"
                             onClick={handleDeleteStamp}
                           >
-                            <Trash2 className="h-4 w-4 ml-2" />
+                            <Trash2 className="h-3 w-3 ml-1" />
                             מחיקה
                           </Button>
                         </div>
                       </div>
                     ) : (
-                      <div className="text-center py-8">
-                        <div className="w-24 h-24 border-2 border-dashed border-slate-300 rounded-full mx-auto mb-4 flex items-center justify-center">
-                          <Stamp className="h-10 w-10 text-slate-300" />
+                      <div className="text-center py-6">
+                        <div className="w-16 h-16 border-2 border-dashed border-slate-300 rounded-full mx-auto mb-3 flex items-center justify-center">
+                          <Stamp className="h-8 w-8 text-slate-300" />
                         </div>
-                        <p className="text-slate-500 mb-4">לא הועלתה חותמת רשות</p>
-                        <Button onClick={() => setShowStampDialog(true)} data-testid="upload-stamp-btn">
-                          <Upload className="h-4 w-4 ml-2" />
+                        <p className="text-slate-500 text-sm mb-3">לא הועלתה חותמת</p>
+                        <Button size="sm" onClick={() => setShowStampDialog(true)} data-testid="upload-stamp-btn">
+                          <Upload className="h-3 w-3 ml-1" />
                           העלאת חותמת
                         </Button>
                       </div>
@@ -555,44 +612,32 @@ const AdminDashboard = () => {
                       חתימות עובדים
                     </CardTitle>
                     <CardDescription>
-                      חתימות דיגיטליות של העובדים המאשרים
+                      חתימות דיגיטליות לאישורים
                     </CardDescription>
                   </CardHeader>
                   <CardContent>
-                    <div className="space-y-3">
+                    <div className="space-y-2 max-h-48 overflow-y-auto">
                       {employees.map((employee) => (
                         <div 
                           key={employee.id}
-                          className="flex items-center justify-between p-3 bg-slate-50 rounded-lg"
+                          className="flex items-center justify-between p-2 bg-slate-50 rounded text-sm"
                         >
-                          <div>
-                            <p className="font-medium text-sm">{employee.full_name}</p>
-                            <p className="text-xs text-slate-500">
-                              {employee.role === "admin" ? "מנהל" : "פקיד"}
-                            </p>
-                          </div>
+                          <span className="font-medium truncate">{employee.full_name}</span>
                           {employee.signature ? (
-                            <div className="flex items-center gap-2">
-                              <img 
-                                src={employee.signature} 
-                                alt="חתימה" 
-                                className="h-8 max-w-20 object-contain border rounded bg-white p-1"
-                              />
-                              <Badge className="bg-emerald-100 text-emerald-700">
-                                <CheckCircle className="h-3 w-3 ml-1" />
-                                יש חתימה
-                              </Badge>
-                            </div>
+                            <Badge className="bg-emerald-100 text-emerald-700 text-[10px]">
+                              <CheckCircle className="h-2 w-2 ml-1" />
+                              יש
+                            </Badge>
                           ) : (
-                            <Badge variant="outline" className="text-slate-500">
-                              אין חתימה
+                            <Badge variant="outline" className="text-slate-500 text-[10px]">
+                              אין
                             </Badge>
                           )}
                         </div>
                       ))}
                     </div>
-                    <p className="text-xs text-slate-500 mt-4 text-center">
-                      * ניתן להעלות חתימות בלשונית "ניהול עובדים"
+                    <p className="text-[10px] text-slate-500 mt-2 text-center">
+                      * העלאה בלשונית "ניהול עובדים"
                     </p>
                   </CardContent>
                 </Card>
@@ -608,8 +653,8 @@ const AdminDashboard = () => {
                     <div>
                       <h4 className="font-semibold text-blue-900">אודות חתימות דיגיטליות</h4>
                       <p className="text-sm text-blue-700 mt-1">
-                        כל אישור שמונפק יכלול את חתימת העובד שאישר את הבקשה וחותמת הרשות.
-                        המערכת מציינת באופן אוטומטי כי המסמך נחתם דיגיטלית עם תאריך החתימה.
+                        הלוגו יופיע בדף הראשי ובאישורים. החותמת והחתימות יופיעו על כל אישור שמונפק.
+                        המערכת מציינת אוטומטית שהמסמך נחתם דיגיטלית.
                       </p>
                     </div>
                   </div>
