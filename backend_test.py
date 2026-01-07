@@ -11,7 +11,7 @@ from datetime import datetime
 import time
 
 class GhajarAPITester:
-    def __init__(self, base_url="https://ghajar-portal.preview.emergentagent.com/api"):
+    def __init__(self, base_url="https://resident-certs.preview.emergentagent.com/api"):
         self.base_url = base_url
         self.admin_token = None
         self.resident_token = None
