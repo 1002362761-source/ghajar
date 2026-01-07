@@ -65,6 +65,19 @@ const AdminDashboard = () => {
   const [showSignatureDialog, setShowSignatureDialog] = useState(false);
   const [showStampDialog, setShowStampDialog] = useState(false);
   const [showLogoDialog, setShowLogoDialog] = useState(false);
+  const [showEditEmployeeDialog, setShowEditEmployeeDialog] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [employeeToDelete, setEmployeeToDelete] = useState(null);
+  const [showDeleteCertConfirm, setShowDeleteCertConfirm] = useState(false);
+  const [certToDelete, setCertToDelete] = useState(null);
+  const [editingEmployee, setEditingEmployee] = useState({
+    id: "",
+    full_name: "",
+    phone: "",
+    email: "",
+    role: "",
+    password: ""
+  });
   
   const signatureInputRef = useRef(null);
   const stampInputRef = useRef(null);
