@@ -775,7 +775,7 @@ const AdminDashboard = () => {
                             <TableHead>שם התושב</TableHead>
                             <TableHead>תעודת זהות</TableHead>
                             <TableHead>תאריך הנפקה</TableHead>
-                            <TableHead>אושר ע"י</TableHead>
+                            <TableHead>אושר ע&quot;י</TableHead>
                             <TableHead>פעולות</TableHead>
                           </TableRow>
                         </TableHeader>
