@@ -722,8 +722,13 @@ def generate_certificate_html(request: dict, clerk_signature: str = None, counci
         <div class="container">
             <!-- Header -->
             <div class="header">
-                <h1>מועצה מקומית כפר ע'ג'ר</h1>
-                <div class="subtitle">רמת הגולן</div>
+                <div style="display: flex; align-items: center; justify-content: center; gap: 15px;">
+                    {{logo_html}}
+                    <div>
+                        <h1>מועצה מקומית כפר ע'ג'ר</h1>
+                        <div class="subtitle">רמת הגולן</div>
+                    </div>
+                </div>
             </div>
             
             <!-- Title -->
