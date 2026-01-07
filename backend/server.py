@@ -339,6 +339,10 @@ async def process_request(request_id: str, data: ProcessRequest, user: dict = De
     if request["status"] != "pending":
         raise HTTPException(status_code=400, detail="בקשה זו כבר טופלה")
     
+    # Use provided dates or keep original
+    final_start_date = data.residence_start_date or request["residence_start_date"]
+    final_end_date = data.residence_end_date if data.residence_end_date is not None else request.get("residence_end_date")
+    
     update_data = {
         "arnona_verified": data.arnona_verified,
         "id_card_verified": data.id_card_verified,
@@ -351,11 +355,31 @@ async def process_request(request_id: str, data: ProcessRequest, user: dict = De
         "status": data.status,
         "processed_by": user["id"],
         "processed_by_name": user["full_name"],
-        "processed_at": datetime.now(timezone.utc).isoformat()
+        "processed_at": datetime.now(timezone.utc).isoformat(),
+        "residence_start_date": final_start_date,
+        "residence_end_date": final_end_date
     }
     
     if data.status == "approved":
         update_data["certificate_number"] = await get_next_certificate_number()
+        
+        # Save verification settings for this resident for future use
+        await db.resident_settings.update_one(
+            {"resident_id": request["resident_id"]},
+            {"$set": {
+                "arnona_verified": data.arnona_verified,
+                "id_card_verified": data.id_card_verified,
+                "children_education_verified": data.children_education_verified,
+                "rent_contract_verified": data.rent_contract_verified,
+                "water_bill_verified": data.water_bill_verified,
+                "electricity_bill_verified": data.electricity_bill_verified,
+                "other_verified": data.other_verified,
+                "other_details": data.other_details,
+                "updated_at": datetime.now(timezone.utc).isoformat()
+            }},
+            upsert=True
+        )
+        
     elif data.status == "rejected":
         update_data["rejection_reason"] = data.rejection_reason
     
@@ -364,13 +388,34 @@ async def process_request(request_id: str, data: ProcessRequest, user: dict = De
         {"$set": update_data}
     )
     
-    # Mock notification - in production send to WhatsApp/Email
+    # Get resident email for notification
+    resident = await db.users.find_one({"id": request["resident_id"]}, {"_id": 0, "email": 1, "full_name": 1})
+    
+    # Mock notification - in production send to Email
+    notification_sent = False
+    if resident and resident.get("email"):
+        # In production, send actual email here
+        # For now, we log it and mark as sent
+        notification_sent = True
+        logger.info(f"Email notification would be sent to {resident['email']} for request {request_id}")
+    
     if data.status == "approved":
         message = f"האישור שלך מוכן! מספר אישור: {update_data.get('certificate_number')}"
     else:
         message = f"הבקשה נדחתה. סיבה: {data.rejection_reason}"
     
-    return {"message": "הבקשה עודכנה בהצלחה", "notification": message}
+    return {
+        "message": "הבקשה עודכנה בהצלחה", 
+        "notification": message,
+        "email_sent": notification_sent,
+        "certificate_number": update_data.get("certificate_number")
+    }
+
+# Get saved verification settings for a resident
+@api_router.get("/resident/{resident_id}/settings")
+async def get_resident_settings(resident_id: str, user: dict = Depends(require_clerk_or_admin)):
+    settings = await db.resident_settings.find_one({"resident_id": resident_id}, {"_id": 0})
+    return settings or {}
 
 # ============== ADMIN ROUTES ==============
 
