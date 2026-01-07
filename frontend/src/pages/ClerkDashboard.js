@@ -287,7 +287,7 @@ const ClerkDashboard = () => {
           transition={{ duration: 0.4 }}
         >
           {/* Stats */}
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
             <Card className="bg-amber-50 border-amber-200">
               <CardContent className="p-4 text-center">
                 <Clock className="h-8 w-8 text-amber-600 mx-auto mb-2" />
@@ -317,7 +317,20 @@ const ClerkDashboard = () => {
               <CardContent className="p-4 text-center">
                 <FileText className="h-8 w-8 text-teal-600 mx-auto mb-2" />
                 <p className="text-2xl font-bold text-teal-700">{myProcessed.length}</p>
-                <p className="text-sm text-teal-600">סה"כ טופלו</p>
+                <p className="text-sm text-teal-600">סה״כ טופלו</p>
+              </CardContent>
+            </Card>
+            {/* My Statistics Card */}
+            <Card className="bg-blue-50 border-blue-200">
+              <CardContent className="p-4 text-center">
+                <Award className="h-8 w-8 text-blue-600 mx-auto mb-2" />
+                <p className="text-2xl font-bold text-blue-700">{myStats?.total_approved || 0}</p>
+                <p className="text-sm text-blue-600">סה״כ הנפקתי</p>
+                {myStats && (
+                  <p className="text-xs text-blue-500 mt-1">
+                    השנה: {myStats.this_year} | החודש: {myStats.this_month}
+                  </p>
+                )}
               </CardContent>
             </Card>
           </div>
