@@ -345,28 +345,280 @@ class GhajarAPITester:
             self.log_test("Admin statistics", False, f"Status: {status}")
             return False
 
-    def test_certificate_pdf_generation(self):
-        """Test certificate PDF generation"""
-        print("\n📄 Testing Certificate PDF Generation...")
+    def test_employee_edit_api(self):
+        """Test employee edit API (PUT /api/admin/employees/{employee_id})"""
+        print("\n✏️ Testing Employee Edit API...")
         
-        if not hasattr(self, 'processed_request_id') or not self.admin_token:
-            self.log_test("Certificate PDF generation", False, "No processed request available")
+        if not self.admin_token:
+            self.log_test("Employee edit API", False, "No admin token")
             return False
         
-        # Test PDF endpoint (should return binary data)
-        url = f"{self.base_url}/certificate/{self.processed_request_id}/pdf"
-        headers = {'Authorization': f'Bearer {self.admin_token}'}
+        # First get list of employees to find one to edit
+        success, employees, status = self.make_request(
+            'GET', 'admin/employees',
+            token=self.admin_token
+        )
         
-        try:
-            response = requests.get(url, headers=headers, timeout=10)
-            if response.status_code == 200 and response.headers.get('content-type') == 'application/pdf':
-                self.log_test("Certificate PDF generation", True, f"PDF size: {len(response.content)} bytes")
+        if not success or not employees:
+            self.log_test("Employee edit API", False, "No employees found to edit")
+            return False
+        
+        # Find a non-admin employee to edit (avoid editing the main admin)
+        employee_to_edit = None
+        for emp in employees:
+            if emp.get('id_number') != '000000000':  # Skip main admin
+                employee_to_edit = emp
+                break
+        
+        if not employee_to_edit:
+            # Create a test employee first
+            timestamp = int(time.time())
+            new_employee = {
+                "id_number": f"11111{timestamp % 10000:04d}",
+                "full_name": "עובד בדיקה",
+                "phone": "050-1111111",
+                "email": f"test_employee{timestamp}@ghajar.gov.il",
+                "password": "test123456",
+                "role": "clerk"
+            }
+            
+            success, response, status = self.make_request(
+                'POST', 'admin/employees',
+                data=new_employee,
+                token=self.admin_token
+            )
+            
+            if not success:
+                self.log_test("Employee edit API", False, "Failed to create test employee")
+                return False
+            
+            # Get the created employee
+            success, employees, status = self.make_request(
+                'GET', 'admin/employees',
+                token=self.admin_token
+            )
+            
+            for emp in employees:
+                if emp.get('id_number') == new_employee['id_number']:
+                    employee_to_edit = emp
+                    break
+        
+        if not employee_to_edit:
+            self.log_test("Employee edit API", False, "Could not find employee to edit")
+            return False
+        
+        # Test editing the employee
+        edit_data = {
+            "full_name": "שם עובד מעודכן",
+            "phone": "052-9999999",
+            "email": "updated_employee@ghajar.gov.il",
+            "role": "clerk"
+        }
+        
+        success, response, status = self.make_request(
+            'PUT', f'admin/employees/{employee_to_edit["id"]}',
+            data=edit_data,
+            token=self.admin_token
+        )
+        
+        if success:
+            # Verify the changes were persisted
+            success_verify, updated_employees, status_verify = self.make_request(
+                'GET', 'admin/employees',
+                token=self.admin_token
+            )
+            
+            if success_verify:
+                updated_employee = None
+                for emp in updated_employees:
+                    if emp.get('id') == employee_to_edit['id']:
+                        updated_employee = emp
+                        break
+                
+                if updated_employee and updated_employee.get('full_name') == edit_data['full_name']:
+                    self.log_test("Employee edit API", True, "Employee updated and changes persisted")
+                    self.test_employee_id = employee_to_edit['id']  # Store for delete test
+                    return True
+                else:
+                    self.log_test("Employee edit API", False, "Changes not persisted")
+                    return False
+            else:
+                self.log_test("Employee edit API", False, "Could not verify changes")
+                return False
+        else:
+            self.log_test("Employee edit API", False, f"Status: {status}, Response: {response}")
+            return False
+
+    def test_employee_delete_api(self):
+        """Test employee delete API (DELETE /api/admin/employees/{employee_id})"""
+        print("\n🗑️ Testing Employee Delete API...")
+        
+        if not self.admin_token:
+            self.log_test("Employee delete API", False, "No admin token")
+            return False
+        
+        # Create a test employee to delete
+        timestamp = int(time.time())
+        test_employee = {
+            "id_number": f"22222{timestamp % 10000:04d}",
+            "full_name": "עובד למחיקה",
+            "phone": "050-2222222",
+            "email": f"delete_test{timestamp}@ghajar.gov.il",
+            "password": "test123456",
+            "role": "clerk"
+        }
+        
+        success, response, status = self.make_request(
+            'POST', 'admin/employees',
+            data=test_employee,
+            token=self.admin_token
+        )
+        
+        if not success:
+            self.log_test("Employee delete API", False, "Failed to create test employee for deletion")
+            return False
+        
+        # Get the created employee ID
+        success, employees, status = self.make_request(
+            'GET', 'admin/employees',
+            token=self.admin_token
+        )
+        
+        employee_to_delete = None
+        for emp in employees:
+            if emp.get('id_number') == test_employee['id_number']:
+                employee_to_delete = emp
+                break
+        
+        if not employee_to_delete:
+            self.log_test("Employee delete API", False, "Could not find created employee")
+            return False
+        
+        # Delete the employee
+        success, response, status = self.make_request(
+            'DELETE', f'admin/employees/{employee_to_delete["id"]}',
+            token=self.admin_token
+        )
+        
+        if success:
+            # Verify employee is removed
+            success_verify, updated_employees, status_verify = self.make_request(
+                'GET', 'admin/employees',
+                token=self.admin_token
+            )
+            
+            if success_verify:
+                employee_still_exists = any(emp.get('id') == employee_to_delete['id'] for emp in updated_employees)
+                if not employee_still_exists:
+                    self.log_test("Employee delete API", True, "Employee successfully deleted")
+                    return True
+                else:
+                    self.log_test("Employee delete API", False, "Employee still exists after deletion")
+                    return False
+            else:
+                self.log_test("Employee delete API", False, "Could not verify deletion")
+                return False
+        else:
+            self.log_test("Employee delete API", False, f"Status: {status}, Response: {response}")
+            return False
+
+    def test_certificate_delete_api(self):
+        """Test certificate delete API (DELETE /api/admin/certificates/{certificate_id})"""
+        print("\n🗑️ Testing Certificate Delete API...")
+        
+        if not self.admin_token:
+            self.log_test("Certificate delete API", False, "No admin token")
+            return False
+        
+        # Get list of certificates
+        success, certificates, status = self.make_request(
+            'GET', 'admin/all-certificates',
+            token=self.admin_token
+        )
+        
+        if not success:
+            self.log_test("Certificate delete API", False, f"Failed to get certificates: {status}")
+            return False
+        
+        if not certificates:
+            self.log_test("Certificate delete API", False, "No certificates found to delete")
+            return False
+        
+        # Use the first certificate for deletion test
+        certificate_to_delete = certificates[0]
+        certificate_id = certificate_to_delete.get('id')
+        
+        if not certificate_id:
+            self.log_test("Certificate delete API", False, "Certificate ID not found")
+            return False
+        
+        # Delete the certificate
+        success, response, status = self.make_request(
+            'DELETE', f'admin/certificates/{certificate_id}',
+            token=self.admin_token
+        )
+        
+        if success:
+            # Verify certificate is removed
+            success_verify, updated_certificates, status_verify = self.make_request(
+                'GET', 'admin/all-certificates',
+                token=self.admin_token
+            )
+            
+            if success_verify:
+                certificate_still_exists = any(cert.get('id') == certificate_id for cert in updated_certificates)
+                if not certificate_still_exists:
+                    self.log_test("Certificate delete API", True, f"Certificate {certificate_to_delete.get('certificate_number', '')} successfully deleted")
+                    return True
+                else:
+                    self.log_test("Certificate delete API", False, "Certificate still exists after deletion")
+                    return False
+            else:
+                self.log_test("Certificate delete API", False, "Could not verify deletion")
+                return False
+        else:
+            self.log_test("Certificate delete API", False, f"Status: {status}, Response: {response}")
+            return False
+
+    def test_certificate_pdf_generation(self):
+        """Test certificate PDF HTML generation for single A4 page"""
+        print("\n📄 Testing Certificate PDF HTML Generation...")
+        
+        if not hasattr(self, 'processed_request_id') or not self.admin_token:
+            self.log_test("Certificate PDF HTML generation", False, "No processed request available")
+            return False
+        
+        # Test HTML endpoint (returns JSON with HTML content)
+        success, response, status = self.make_request(
+            'GET', f'certificate/{self.processed_request_id}/pdf',
+            token=self.admin_token
+        )
+        
+        if success and 'html' in response:
+            html_content = response['html']
+            
+            # Check for single-page CSS optimizations
+            single_page_indicators = [
+                '@page',  # CSS page rules
+                'A4 portrait',  # A4 page size
+                'page-break-inside: avoid',  # Prevent page breaks
+                'max-height: 281mm',  # A4 height constraint
+                'overflow: hidden'  # Prevent overflow
+            ]
+            
+            found_indicators = []
+            for indicator in single_page_indicators:
+                if indicator in html_content:
+                    found_indicators.append(indicator)
+            
+            if len(found_indicators) >= 3:  # At least 3 indicators should be present
+                self.log_test("Certificate PDF HTML generation", True, f"Single-page optimizations found: {found_indicators}")
                 return True
             else:
-                self.log_test("Certificate PDF generation", False, f"Status: {response.status_code}")
+                self.log_test("Certificate PDF HTML generation", False, f"Missing single-page optimizations. Found: {found_indicators}")
                 return False
-        except Exception as e:
-            self.log_test("Certificate PDF generation", False, str(e))
+        else:
+            self.log_test("Certificate PDF HTML generation", False, f"Status: {status}, Response: {response}")
             return False
 
     def run_all_tests(self):
