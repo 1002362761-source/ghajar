@@ -415,7 +415,7 @@ const AdminDashboard = () => {
               <CardContent className="p-4 text-center">
                 <FileText className="h-6 w-6 mx-auto mb-2 opacity-80" />
                 <p className="text-2xl font-bold">{stats?.total_requests || 0}</p>
-                <p className="text-xs opacity-70">סה"כ בקשות</p>
+                <p className="text-xs opacity-70">סה&quot;כ בקשות</p>
               </CardContent>
             </Card>
             <Card className="bg-amber-500 text-white">
