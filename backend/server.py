@@ -897,6 +897,7 @@ def generate_certificate_html(request: dict, clerk_signature: str = None, counci
         '{{other_class}}': checked_class(request.get('other_verified')),
         '{{signature_html}}': signature_html,
         '{{stamp_html}}': stamp_html,
+        '{{logo_html}}': logo_html,
     }
     
     for placeholder, value in replacements.items():
