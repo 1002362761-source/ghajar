@@ -443,7 +443,7 @@ async def get_stats(user: dict = Depends(require_admin)):
 
 # ============== CERTIFICATE PDF ==============
 
-def generate_certificate_html(request: dict, clerk_signature: str = None, council_stamp: str = None) -> str:
+def generate_certificate_html(request: dict, clerk_signature: str = None, council_stamp: str = None, council_logo: str = None) -> str:
     """Generate HTML template for certificate that matches the original document - fits on one A4 page"""
     
     # Checkbox helper
@@ -464,6 +464,7 @@ def generate_certificate_html(request: dict, clerk_signature: str = None, counci
     stamp_html = f'<img src="{council_stamp}" style="width: 60px; height: 60px; object-fit: contain;" />' if council_stamp else '''<div style="width: 60px; height: 60px; border: 2px solid #0f766e; border-radius: 50%; display: flex; align-items: center; justify-content: center;">
         <span style="font-size: 6pt; color: #0f766e; text-align: center;">מועצה מקומית<br>כפר ע\'ג\'ר<br>חותמת</span>
     </div>'''
+    logo_html = f'<img src="{council_logo}" style="height: 50px; max-width: 60px; object-fit: contain;" />' if council_logo else ''
     
     html = """
     <!DOCTYPE html>
