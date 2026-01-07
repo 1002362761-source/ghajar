@@ -584,13 +584,26 @@ class GhajarAPITester:
         """Test certificate PDF HTML generation for single A4 page"""
         print("\n📄 Testing Certificate PDF HTML Generation...")
         
-        if not hasattr(self, 'processed_request_id') or not self.admin_token:
-            self.log_test("Certificate PDF HTML generation", False, "No processed request available")
+        if not self.admin_token:
+            self.log_test("Certificate PDF HTML generation", False, "No admin token")
             return False
+        
+        # Get existing certificates instead of relying on processed_request_id
+        success, certificates, status = self.make_request(
+            'GET', 'admin/all-certificates',
+            token=self.admin_token
+        )
+        
+        if not success or not certificates:
+            self.log_test("Certificate PDF HTML generation", False, "No certificates available for PDF test")
+            return False
+        
+        # Use the first available certificate
+        certificate_id = certificates[0].get('id')
         
         # Test HTML endpoint (returns JSON with HTML content)
         success, response, status = self.make_request(
-            'GET', f'certificate/{self.processed_request_id}/pdf',
+            'GET', f'certificate/{certificate_id}/pdf',
             token=self.admin_token
         )
         
