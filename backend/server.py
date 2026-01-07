@@ -137,6 +137,9 @@ class ProcessRequest(BaseModel):
     other_details: str = ""
     status: str = "approved"  # approved or rejected
     rejection_reason: Optional[str] = None
+    # Allow clerk to modify residence dates
+    residence_start_date: Optional[str] = None
+    residence_end_date: Optional[str] = None
 
 # ============== AUTH HELPERS ==============
 
