@@ -373,7 +373,7 @@ const AdminDashboard = () => {
             <div className="flex items-center gap-3">
               <Building2 className="h-8 w-8 text-teal-700" />
               <div>
-                <h1 className="text-xl font-heebo font-bold text-slate-900">מועצה מקומית ע'ג'ר</h1>
+                <h1 className="text-xl font-heebo font-bold text-slate-900">מועצה מקומית ע&apos;ג&apos;ר</h1>
                 <p className="text-sm text-slate-500">ניהול מערכת</p>
               </div>
             </div>
