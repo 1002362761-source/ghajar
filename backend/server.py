@@ -1445,7 +1445,6 @@ async def export_certificates_to_excel(
     ws.title = "אישורים"
     
     # Style definitions
-    header_font = Font(bold=True, size=12)
     header_fill = PatternFill(start_color="0f766e", end_color="0f766e", fill_type="solid")
     header_font_white = Font(bold=True, size=12, color="FFFFFF")
     thin_border = Border(
