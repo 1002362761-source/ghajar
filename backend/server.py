@@ -450,10 +450,16 @@ def generate_certificate_html(request: dict) -> str:
     def checkbox(checked):
         return "☑" if checked else "☐"
     
+    def checked_class(checked):
+        return "checked" if checked else ""
+    
     residence_end = request.get('residence_end_date') or "ועד בכלל"
     processed_date = request.get('processed_at', '')[:10] if request.get('processed_at') else ''
+    resident_address = request.get('resident_address') or "כפר ע'ג'ר"
+    other_details = request.get('other_details') or '_______________'
+    processed_by_name = request.get('processed_by_name', '')
     
-    html = f'''
+    html = """
     <!DOCTYPE html>
     <html dir="rtl" lang="he">
     <head>
@@ -461,72 +467,72 @@ def generate_certificate_html(request: dict) -> str:
         <style>
             @import url('https://fonts.googleapis.com/css2?family=Heebo:wght@300;400;500;600;700&family=Assistant:wght@400;500;600&display=swap');
             
-            @page {{
+            @page {
                 size: A4;
                 margin: 15mm;
-            }}
+            }
             
-            * {{
+            * {
                 margin: 0;
                 padding: 0;
                 box-sizing: border-box;
-            }}
+            }
             
-            body {{
+            body {
                 font-family: 'Assistant', 'Heebo', Arial, sans-serif;
                 font-size: 11pt;
                 line-height: 1.4;
                 direction: rtl;
                 color: #1a1a1a;
-            }}
+            }
             
-            .container {{
+            .container {
                 width: 100%;
                 max-width: 180mm;
                 margin: 0 auto;
-            }}
+            }
             
-            .header {{
+            .header {
                 text-align: center;
                 border-bottom: 3px double #0f766e;
                 padding-bottom: 15px;
                 margin-bottom: 15px;
-            }}
+            }
             
-            .header h1 {{
+            .header h1 {
                 font-size: 22pt;
                 font-weight: 700;
                 color: #0f766e;
                 margin-bottom: 5px;
-            }}
+            }
             
-            .header .subtitle {{
+            .header .subtitle {
                 font-size: 12pt;
                 color: #666;
-            }}
+            }
             
-            .title-section {{
+            .title-section {
                 text-align: center;
                 margin: 20px 0;
                 padding: 15px;
                 background: #f0fdf9;
                 border: 1px solid #0f766e;
                 border-radius: 5px;
-            }}
+            }
             
-            .title-section h2 {{
+            .title-section h2 {
                 font-size: 18pt;
                 font-weight: 700;
                 color: #0f766e;
                 margin-bottom: 8px;
-            }}
+            }
             
-            .title-section .legal {{
+            .title-section .legal {
                 font-size: 9pt;
                 color: #555;
-            }}
+            }
             
-            .cert-number {{
+            .cert-number {
                 text-align: left;
                 margin: 15px 0;
                 padding: 10px;
@@ -534,96 +540,96 @@ def generate_certificate_html(request: dict) -> str:
                 border: 1px solid #f59e0b;
                 border-radius: 5px;
                 display: inline-block;
-            }}
+            }
             
-            .cert-number strong {{
+            .cert-number strong {
                 font-size: 14pt;
                 color: #92400e;
-            }}
+            }
             
-            .section {{
+            .section {
                 margin: 15px 0;
                 padding: 12px;
                 border: 1px solid #e5e7eb;
                 border-radius: 5px;
-            }}
+            }
             
-            .section-title {{
+            .section-title {
                 font-weight: 600;
                 font-size: 11pt;
                 color: #0f766e;
                 margin-bottom: 10px;
                 border-bottom: 1px solid #e5e7eb;
                 padding-bottom: 5px;
-            }}
+            }
             
-            .confirm-text {{
+            .confirm-text {
                 text-align: center;
                 font-size: 12pt;
                 margin: 15px 0;
-            }}
+            }
             
-            .details-grid {{
+            .details-grid {
                 display: grid;
                 grid-template-columns: 1fr 1fr;
                 gap: 8px;
-            }}
+            }
             
-            .detail-item {{
+            .detail-item {
                 padding: 5px 0;
-            }}
+            }
             
-            .detail-label {{
+            .detail-label {
                 font-weight: 500;
                 color: #666;
                 font-size: 9pt;
-            }}
+            }
             
-            .detail-value {{
+            .detail-value {
                 font-weight: 600;
                 font-size: 11pt;
-            }}
+            }
             
-            .residence-box {{
+            .residence-box {
                 text-align: center;
                 padding: 15px;
                 background: #f0fdf9;
                 border: 1px solid #0f766e;
                 border-radius: 5px;
                 margin: 15px 0;
-            }}
+            }
             
-            .residence-box .village {{
+            .residence-box .village {
                 font-weight: 700;
                 color: #0f766e;
                 font-size: 13pt;
-            }}
+            }
             
-            .checkboxes {{
+            .checkboxes {
                 display: grid;
                 grid-template-columns: 1fr 1fr;
                 gap: 5px;
-            }}
+            }
             
-            .checkbox-item {{
+            .checkbox-item {
                 padding: 4px 8px;
                 font-size: 10pt;
                 display: flex;
                 align-items: center;
                 gap: 5px;
-            }}
+            }
             
-            .checkbox-item.checked {{
+            .checkbox-item.checked {
                 background: #dcfce7;
                 border-radius: 3px;
-            }}
+            }
             
-            .checkbox {{
+            .checkbox {
                 font-size: 14pt;
                 line-height: 1;
-            }}
+            }
             
-            .declaration {{
+            .declaration {
                 font-size: 9pt;
                 line-height: 1.5;
                 padding: 12px;
@@ -631,45 +637,45 @@ def generate_certificate_html(request: dict) -> str:
                 border: 1px solid #e5e7eb;
                 border-radius: 5px;
                 margin: 15px 0;
-            }}
+            }
             
-            .declaration-title {{
+            .declaration-title {
                 font-weight: 700;
                 margin-bottom: 8px;
                 color: #374151;
-            }}
+            }
             
-            .signature-section {{
+            .signature-section {
                 display: grid;
                 grid-template-columns: 1fr auto 1fr;
                 gap: 20px;
                 margin-top: 25px;
                 padding-top: 15px;
                 border-top: 1px solid #e5e7eb;
-            }}
+            }
             
-            .signature-box {{
+            .signature-box {
                 text-align: center;
-            }}
+            }
             
-            .signature-box .label {{
+            .signature-box .label {
                 font-size: 9pt;
                 color: #666;
                 margin-bottom: 5px;
-            }}
+            }
             
-            .signature-box .value {{
+            .signature-box .value {
                 font-weight: 600;
                 font-size: 10pt;
-            }}
+            }
             
-            .signature-line {{
+            .signature-line {
                 border-top: 1px solid #333;
                 width: 100px;
                 margin: 30px auto 5px;
-            }}
+            }
             
-            .stamp {{
+            .stamp {
                 width: 70px;
                 height: 70px;
                 border: 2px solid #0f766e;
@@ -679,22 +685,22 @@ def generate_certificate_html(request: dict) -> str:
                 align-items: center;
                 justify-content: center;
                 margin: 0 auto;
-            }}
+            }
             
-            .stamp-text {{
+            .stamp-text {
                 font-size: 7pt;
                 color: #0f766e;
                 text-align: center;
-            }}
+            }
             
-            .footer {{
+            .footer {
                 text-align: center;
                 margin-top: 20px;
                 padding-top: 10px;
                 border-top: 1px solid #e5e7eb;
                 font-size: 8pt;
                 color: #666;
-            }}
+            }
         </style>
     </head>
     <body>
@@ -717,7 +723,7 @@ def generate_certificate_html(request: dict) -> str:
             <!-- Certificate Number -->
             <div style="text-align: left;">
                 <div class="cert-number">
-                    מספר אישור תושב: <strong>{request['certificate_number']}</strong>
+                    מספר אישור תושב: <strong>{{certificate_number}}</strong>
                 </div>
             </div>
             
@@ -730,19 +736,19 @@ def generate_certificate_html(request: dict) -> str:
                 <div class="details-grid">
                     <div class="detail-item">
                         <div class="detail-label">שם מלא (מר/גב')</div>
-                        <div class="detail-value">{request['resident_name']}</div>
+                        <div class="detail-value">{{resident_name}}</div>
                     </div>
                     <div class="detail-item">
                         <div class="detail-label">מספר תעודת זהות</div>
-                        <div class="detail-value" style="direction: ltr; text-align: right;">{request['resident_id_number']}</div>
+                        <div class="detail-value" style="direction: ltr; text-align: right;">{{resident_id_number}}</div>
                     </div>
                     <div class="detail-item">
                         <div class="detail-label">כתובת מגורים עיקרית</div>
-                        <div class="detail-value">{request.get('resident_address') or 'כפר ע\'ג\'ר'}</div>
+                        <div class="detail-value">{{resident_address}}</div>
                     </div>
                     <div class="detail-item">
                         <div class="detail-label">שנת לידה</div>
-                        <div class="detail-value">{request['resident_birth_year']}</div>
+                        <div class="detail-value">{{resident_birth_year}}</div>
                     </div>
                 </div>
             </div>
@@ -751,8 +757,8 @@ def generate_certificate_html(request: dict) -> str:
             <div class="residence-box">
                 <p>הנו/הנה תושב/ת <span class="village">כפר ע'ג'ר</span></p>
                 <p style="margin-top: 8px;">
-                    מתאריך <strong>{request['residence_start_date']}</strong>
-                    עד <strong>{residence_end}</strong>
+                    מתאריך <strong>{{residence_start_date}}</strong>
+                    עד <strong>{{residence_end}}</strong>
                 </p>
             </div>
             
@@ -760,33 +766,33 @@ def generate_certificate_html(request: dict) -> str:
             <div class="section">
                 <div class="section-title">האישור ניתן על בסיס הבדיקות הבאות:</div>
                 <div class="checkboxes">
-                    <div class="checkbox-item {'checked' if request.get('arnona_verified') else ''}">
-                        <span class="checkbox">{checkbox(request.get('arnona_verified'))}</span>
+                    <div class="checkbox-item {{arnona_class}}">
+                        <span class="checkbox">{{arnona_check}}</span>
                         <span>כרטסת המסים (ארנונה) של הרשות</span>
                     </div>
-                    <div class="checkbox-item {'checked' if request.get('id_card_verified') else ''}">
-                        <span class="checkbox">{checkbox(request.get('id_card_verified'))}</span>
+                    <div class="checkbox-item {{id_card_class}}">
+                        <span class="checkbox">{{id_card_check}}</span>
                         <span>הרישום בתעודת הזהות</span>
                     </div>
-                    <div class="checkbox-item {'checked' if request.get('children_education_verified') else ''}">
-                        <span class="checkbox">{checkbox(request.get('children_education_verified'))}</span>
+                    <div class="checkbox-item {{children_class}}">
+                        <span class="checkbox">{{children_check}}</span>
                         <span>ילדי המבקש/ת לומדים במוסד חינוכי ביישוב</span>
                     </div>
-                    <div class="checkbox-item {'checked' if request.get('rent_contract_verified') else ''}">
-                        <span class="checkbox">{checkbox(request.get('rent_contract_verified'))}</span>
+                    <div class="checkbox-item {{rent_class}}">
+                        <span class="checkbox">{{rent_check}}</span>
                         <span>חוזה שכירות דירה/בית</span>
                     </div>
-                    <div class="checkbox-item {'checked' if request.get('water_bill_verified') else ''}">
-                        <span class="checkbox">{checkbox(request.get('water_bill_verified'))}</span>
+                    <div class="checkbox-item {{water_class}}">
+                        <span class="checkbox">{{water_check}}</span>
                         <span>חשבון מים</span>
                     </div>
-                    <div class="checkbox-item {'checked' if request.get('electricity_bill_verified') else ''}">
-                        <span class="checkbox">{checkbox(request.get('electricity_bill_verified'))}</span>
+                    <div class="checkbox-item {{electricity_class}}">
+                        <span class="checkbox">{{electricity_check}}</span>
                         <span>חשבון חשמל</span>
                     </div>
-                    <div class="checkbox-item {'checked' if request.get('other_verified') else ''}" style="grid-column: span 2;">
-                        <span class="checkbox">{checkbox(request.get('other_verified'))}</span>
-                        <span>אחר: {request.get('other_details') or '_______________'}</span>
+                    <div class="checkbox-item {{other_class}}" style="grid-column: span 2;">
+                        <span class="checkbox">{{other_check}}</span>
+                        <span>אחר: {{other_details}}</span>
                     </div>
                 </div>
             </div>
@@ -805,15 +811,15 @@ def generate_certificate_html(request: dict) -> str:
                 <div style="margin-top: 15px; display: flex; justify-content: space-between;">
                     <div>
                         <span class="detail-label">שם:</span>
-                        <span class="detail-value">{request['resident_name']}</span>
+                        <span class="detail-value">{{resident_name}}</span>
                     </div>
                     <div>
                         <span class="detail-label">מספר זהות:</span>
-                        <span class="detail-value">{request['resident_id_number']}</span>
+                        <span class="detail-value">{{resident_id_number}}</span>
                     </div>
                     <div>
                         <span class="detail-label">תאריך:</span>
-                        <span class="detail-value">{processed_date}</span>
+                        <span class="detail-value">{{processed_date}}</span>
                     </div>
                 </div>
             </div>
@@ -822,7 +828,7 @@ def generate_certificate_html(request: dict) -> str:
             <div class="signature-section">
                 <div class="signature-box">
                     <div class="label">תאריך</div>
-                    <div class="value">{processed_date}</div>
+                    <div class="value">{{processed_date}}</div>
                 </div>
                 <div class="signature-box">
                     <div class="stamp">
@@ -831,7 +837,7 @@ def generate_certificate_html(request: dict) -> str:
                 </div>
                 <div class="signature-box">
                     <div class="label">שם עובד/ת הרשות המקומית</div>
-                    <div class="value">{request.get('processed_by_name', '')}</div>
+                    <div class="value">{{processed_by_name}}</div>
                     <div class="signature-line"></div>
                     <div class="label">חתימה</div>
                 </div>
@@ -845,7 +851,39 @@ def generate_certificate_html(request: dict) -> str:
         </div>
     </body>
     </html>
-    '''
+    """
+    
+    # Replace placeholders
+    replacements = {
+        '{{certificate_number}}': request['certificate_number'],
+        '{{resident_name}}': request['resident_name'],
+        '{{resident_id_number}}': request['resident_id_number'],
+        '{{resident_address}}': resident_address,
+        '{{resident_birth_year}}': str(request['resident_birth_year']),
+        '{{residence_start_date}}': request['residence_start_date'],
+        '{{residence_end}}': residence_end,
+        '{{processed_date}}': processed_date,
+        '{{processed_by_name}}': processed_by_name,
+        '{{other_details}}': other_details,
+        '{{arnona_check}}': checkbox(request.get('arnona_verified')),
+        '{{arnona_class}}': checked_class(request.get('arnona_verified')),
+        '{{id_card_check}}': checkbox(request.get('id_card_verified')),
+        '{{id_card_class}}': checked_class(request.get('id_card_verified')),
+        '{{children_check}}': checkbox(request.get('children_education_verified')),
+        '{{children_class}}': checked_class(request.get('children_education_verified')),
+        '{{rent_check}}': checkbox(request.get('rent_contract_verified')),
+        '{{rent_class}}': checked_class(request.get('rent_contract_verified')),
+        '{{water_check}}': checkbox(request.get('water_bill_verified')),
+        '{{water_class}}': checked_class(request.get('water_bill_verified')),
+        '{{electricity_check}}': checkbox(request.get('electricity_bill_verified')),
+        '{{electricity_class}}': checked_class(request.get('electricity_bill_verified')),
+        '{{other_check}}': checkbox(request.get('other_verified')),
+        '{{other_class}}': checked_class(request.get('other_verified')),
+    }
+    
+    for placeholder, value in replacements.items():
+        html = html.replace(placeholder, value)
+    
     return html
 
 @api_router.get("/certificate/{request_id}/pdf")
