@@ -1229,6 +1229,345 @@ async def initialize_system():
 async def root():
     return {"message": "Ghajar Council Certificate System API", "version": "1.0"}
 
+# ============== EMAIL NOTIFICATIONS ==============
+
+async def send_email_notification(to_email: str, subject: str, html_content: str):
+    """Send email notification using Resend"""
+    if not RESEND_API_KEY:
+        logger.warning("Resend API key not configured, skipping email")
+        return False
+    
+    try:
+        params = {
+            "from": SENDER_EMAIL,
+            "to": [to_email],
+            "subject": subject,
+            "html": html_content
+        }
+        
+        # Run sync SDK in thread to keep FastAPI non-blocking
+        email = await asyncio.to_thread(resend.Emails.send, params)
+        logger.info(f"Email sent successfully to {to_email}, ID: {email.get('id')}")
+        return True
+    except Exception as e:
+        logger.error(f"Failed to send email: {str(e)}")
+        return False
+
+async def send_certificate_approval_email(request_data: dict):
+    """Send certificate approval notification email"""
+    resident = await db.users.find_one({"id": request_data["resident_id"]}, {"_id": 0})
+    if not resident or not resident.get("email"):
+        logger.info(f"No email for resident {request_data['resident_id']}")
+        return False
+    
+    subject = f"אישור תושבות מספר {request_data['certificate_number']} אושר"
+    
+    html_content = f"""
+    <!DOCTYPE html>
+    <html dir="rtl" lang="he">
+    <head><meta charset="UTF-8"></head>
+    <body style="font-family: Arial, sans-serif; direction: rtl; text-align: right; padding: 20px;">
+        <div style="max-width: 600px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px;">
+            <h2 style="color: #0f766e;">מועצה מקומית כפר ע'ג'ר</h2>
+            <h3>אישור תושבות מוכן!</h3>
+            <p>שלום {resident['full_name']},</p>
+            <p>בקשתך לאישור תושבות <strong>אושרה</strong>.</p>
+            <div style="background: #f0fdf9; border: 1px solid #0f766e; border-radius: 4px; padding: 15px; margin: 20px 0;">
+                <p><strong>מספר אישור:</strong> {request_data['certificate_number']}</p>
+                <p><strong>תאריך אישור:</strong> {request_data['processed_at'][:10]}</p>
+                <p><strong>אושר על ידי:</strong> {request_data['processed_by_name']}</p>
+            </div>
+            <p>ניתן להוריד את האישור מהמערכת.</p>
+            <hr style="border-color: #e5e7eb;">
+            <p style="font-size: 12px; color: #666;">מועצה מקומית כפר ע'ג'ר | רמת הגולן</p>
+        </div>
+    </body>
+    </html>
+    """
+    
+    return await send_email_notification(resident["email"], subject, html_content)
+
+# ============== QR CODE GENERATION ==============
+
+def generate_qr_code_base64(data: str) -> str:
+    """Generate QR code and return as base64 string"""
+    qr = qrcode.QRCode(
+        version=1,
+        error_correction=qrcode.constants.ERROR_CORRECT_L,
+        box_size=4,
+        border=2,
+    )
+    qr.add_data(data)
+    qr.make(fit=True)
+    
+    img = qr.make_image(fill_color="black", back_color="white")
+    buffer = BytesIO()
+    img.save(buffer, format='PNG')
+    buffer.seek(0)
+    
+    return f"data:image/png;base64,{base64.b64encode(buffer.getvalue()).decode()}"
+
+# ============== REPORTS & STATISTICS ==============
+
+class ReportFilter(BaseModel):
+    start_date: Optional[str] = None
+    end_date: Optional[str] = None
+    clerk_id: Optional[str] = None
+    status: Optional[str] = "approved"
+
+@api_router.post("/admin/reports/certificates")
+async def get_certificates_report(filters: ReportFilter, user: dict = Depends(require_admin)):
+    """Get certificates report with filters"""
+    query = {}
+    
+    if filters.status:
+        query["status"] = filters.status
+    
+    if filters.clerk_id:
+        query["processed_by"] = filters.clerk_id
+    
+    if filters.start_date or filters.end_date:
+        date_query = {}
+        if filters.start_date:
+            date_query["$gte"] = filters.start_date
+        if filters.end_date:
+            date_query["$lte"] = filters.end_date + "T23:59:59"
+        query["processed_at"] = date_query
+    
+    certificates = await db.requests.find(query, {"_id": 0}).sort("processed_at", -1).to_list(1000)
+    
+    return {
+        "count": len(certificates),
+        "certificates": certificates
+    }
+
+@api_router.get("/admin/reports/by-clerk")
+async def get_report_by_clerk(user: dict = Depends(require_admin)):
+    """Get report grouped by clerk"""
+    pipeline = [
+        {"$match": {"status": "approved"}},
+        {"$group": {
+            "_id": "$processed_by",
+            "clerk_name": {"$first": "$processed_by_name"},
+            "count": {"$sum": 1},
+            "last_approval": {"$max": "$processed_at"}
+        }},
+        {"$sort": {"count": -1}}
+    ]
+    
+    results = await db.requests.aggregate(pipeline).to_list(100)
+    return results
+
+@api_router.get("/admin/reports/statistics")
+async def get_advanced_statistics(user: dict = Depends(require_admin)):
+    """Get advanced statistics for admin dashboard"""
+    current_year = datetime.now().year
+    
+    # Get monthly statistics for current year
+    pipeline = [
+        {"$match": {
+            "status": "approved",
+            "processed_at": {"$regex": f"^{current_year}"}
+        }},
+        {"$addFields": {
+            "month": {"$substr": ["$processed_at", 5, 2]}
+        }},
+        {"$group": {
+            "_id": "$month",
+            "count": {"$sum": 1}
+        }},
+        {"$sort": {"_id": 1}}
+    ]
+    
+    monthly_data = await db.requests.aggregate(pipeline).to_list(12)
+    
+    # Fill in missing months with 0
+    monthly_stats = {}
+    for i in range(1, 13):
+        month_str = f"{i:02d}"
+        monthly_stats[month_str] = 0
+    
+    for item in monthly_data:
+        monthly_stats[item["_id"]] = item["count"]
+    
+    # Get yearly totals
+    yearly_pipeline = [
+        {"$match": {"status": "approved"}},
+        {"$addFields": {
+            "year": {"$substr": ["$processed_at", 0, 4]}
+        }},
+        {"$group": {
+            "_id": "$year",
+            "count": {"$sum": 1}
+        }},
+        {"$sort": {"_id": -1}}
+    ]
+    
+    yearly_data = await db.requests.aggregate(yearly_pipeline).to_list(10)
+    
+    return {
+        "monthly_stats": monthly_stats,
+        "yearly_stats": yearly_data,
+        "current_year": current_year
+    }
+
+@api_router.get("/admin/reports/export-excel")
+async def export_certificates_to_excel(
+    start_date: Optional[str] = None,
+    end_date: Optional[str] = None,
+    user: dict = Depends(require_admin)
+):
+    """Export certificates to Excel file"""
+    query = {"status": "approved"}
+    
+    if start_date or end_date:
+        date_query = {}
+        if start_date:
+            date_query["$gte"] = start_date
+        if end_date:
+            date_query["$lte"] = end_date + "T23:59:59"
+        query["processed_at"] = date_query
+    
+    certificates = await db.requests.find(query, {"_id": 0}).sort("processed_at", -1).to_list(5000)
+    
+    # Create Excel workbook
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "אישורים"
+    
+    # Style definitions
+    header_font = Font(bold=True, size=12)
+    header_fill = PatternFill(start_color="0f766e", end_color="0f766e", fill_type="solid")
+    header_font_white = Font(bold=True, size=12, color="FFFFFF")
+    thin_border = Border(
+        left=Side(style='thin'),
+        right=Side(style='thin'),
+        top=Side(style='thin'),
+        bottom=Side(style='thin')
+    )
+    
+    # Headers
+    headers = ["מספר אישור", "שם התושב", "תעודת זהות", "תאריך הנפקה", "אושר ע\"י", "כתובת", "שנת לידה"]
+    for col, header in enumerate(headers, 1):
+        cell = ws.cell(row=1, column=col, value=header)
+        cell.font = header_font_white
+        cell.fill = header_fill
+        cell.alignment = Alignment(horizontal='center')
+        cell.border = thin_border
+    
+    # Data rows
+    for row, cert in enumerate(certificates, 2):
+        ws.cell(row=row, column=1, value=cert.get("certificate_number", "")).border = thin_border
+        ws.cell(row=row, column=2, value=cert.get("resident_name", "")).border = thin_border
+        ws.cell(row=row, column=3, value=cert.get("resident_id_number", "")).border = thin_border
+        ws.cell(row=row, column=4, value=cert.get("processed_at", "")[:10] if cert.get("processed_at") else "").border = thin_border
+        ws.cell(row=row, column=5, value=cert.get("processed_by_name", "")).border = thin_border
+        ws.cell(row=row, column=6, value=cert.get("resident_address", "")).border = thin_border
+        ws.cell(row=row, column=7, value=cert.get("resident_birth_year", "")).border = thin_border
+    
+    # Adjust column widths
+    ws.column_dimensions['A'].width = 15
+    ws.column_dimensions['B'].width = 20
+    ws.column_dimensions['C'].width = 15
+    ws.column_dimensions['D'].width = 15
+    ws.column_dimensions['E'].width = 20
+    ws.column_dimensions['F'].width = 20
+    ws.column_dimensions['G'].width = 12
+    
+    # Set RTL
+    ws.sheet_view.rightToLeft = True
+    
+    # Save to BytesIO
+    excel_buffer = BytesIO()
+    wb.save(excel_buffer)
+    excel_buffer.seek(0)
+    
+    filename = f"certificates_report_{datetime.now().strftime('%Y%m%d')}.xlsx"
+    
+    return StreamingResponse(
+        excel_buffer,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f"attachment; filename={filename}"}
+    )
+
+# ============== CLERK STATISTICS ==============
+
+@api_router.get("/clerk/my-stats")
+async def get_clerk_stats(user: dict = Depends(require_clerk_or_admin)):
+    """Get statistics for current clerk"""
+    current_year = datetime.now().year
+    
+    # Total certificates issued by this clerk
+    total = await db.requests.count_documents({
+        "processed_by": user["id"],
+        "status": "approved"
+    })
+    
+    # This year
+    this_year = await db.requests.count_documents({
+        "processed_by": user["id"],
+        "status": "approved",
+        "processed_at": {"$regex": f"^{current_year}"}
+    })
+    
+    # This month
+    current_month = datetime.now().strftime("%Y-%m")
+    this_month = await db.requests.count_documents({
+        "processed_by": user["id"],
+        "status": "approved",
+        "processed_at": {"$regex": f"^{current_month}"}
+    })
+    
+    # Pending requests
+    pending = await db.requests.count_documents({"status": "pending"})
+    
+    return {
+        "total_approved": total,
+        "this_year": this_year,
+        "this_month": this_month,
+        "pending": pending
+    }
+
+# ============== YEAR TRANSITION ==============
+
+@api_router.post("/admin/year-transition")
+async def perform_year_transition(user: dict = Depends(require_admin)):
+    """Reset certificate numbering for new year"""
+    current_year = datetime.now().year
+    next_year = current_year + 1
+    
+    # Check if next year sequence already exists
+    existing = await db.sequences.find_one({"year": next_year})
+    if existing:
+        return {"message": f"רצף שנת {next_year} כבר קיים", "count": existing.get("count", 0)}
+    
+    # Create new sequence for next year
+    await db.sequences.insert_one({
+        "year": next_year,
+        "count": 0
+    })
+    
+    # Log the transition
+    await db.year_transitions.insert_one({
+        "from_year": current_year,
+        "to_year": next_year,
+        "performed_by": user["id"],
+        "performed_by_name": user["full_name"],
+        "performed_at": datetime.now(timezone.utc).isoformat()
+    })
+    
+    return {
+        "message": f"מעבר לשנת {next_year} בוצע בהצלחה",
+        "new_year": next_year,
+        "starting_number": 1
+    }
+
+@api_router.get("/admin/year-sequences")
+async def get_year_sequences(user: dict = Depends(require_admin)):
+    """Get all year sequences"""
+    sequences = await db.sequences.find({}, {"_id": 0}).sort("year", -1).to_list(20)
+    return sequences
+
 # Include the router in the main app
 app.include_router(api_router)
 
