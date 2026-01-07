@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useAuth } from "../context/AuthContext";
@@ -33,7 +33,7 @@ import {
 import { toast } from "sonner";
 import { 
   Building2, LogOut, Users, FileText, Clock, CheckCircle, XCircle, 
-  Plus, Trash2, ClipboardList, BarChart3, Eye
+  Plus, Trash2, ClipboardList, BarChart3, Eye, Upload, Pen, Stamp, Image
 } from "lucide-react";
 import { motion } from "framer-motion";
 
@@ -48,6 +48,13 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [showAddEmployee, setShowAddEmployee] = useState(false);
   const [addingEmployee, setAddingEmployee] = useState(false);
+  const [councilStamp, setCouncilStamp] = useState(null);
+  const [selectedEmployee, setSelectedEmployee] = useState(null);
+  const [showSignatureDialog, setShowSignatureDialog] = useState(false);
+  const [showStampDialog, setShowStampDialog] = useState(false);
+  
+  const signatureInputRef = useRef(null);
+  const stampInputRef = useRef(null);
   
   const [newEmployee, setNewEmployee] = useState({
     id_number: "",
@@ -64,14 +71,16 @@ const AdminDashboard = () => {
 
   const fetchData = async () => {
     try {
-      const [statsRes, employeesRes, certsRes] = await Promise.all([
+      const [statsRes, employeesRes, certsRes, stampRes] = await Promise.all([
         axios.get(`${API}/admin/stats`, { headers: getAuthHeaders() }),
         axios.get(`${API}/admin/employees`, { headers: getAuthHeaders() }),
-        axios.get(`${API}/admin/all-certificates`, { headers: getAuthHeaders() })
+        axios.get(`${API}/admin/all-certificates`, { headers: getAuthHeaders() }),
+        axios.get(`${API}/admin/council-stamp`, { headers: getAuthHeaders() }).catch(() => ({ data: { stamp: null } }))
       ]);
       setStats(statsRes.data);
       setEmployees(employeesRes.data);
       setCertificates(certsRes.data);
+      setCouncilStamp(stampRes.data.stamp);
     } catch (error) {
       toast.error("שגיאה בטעינת הנתונים");
     } finally {
@@ -121,22 +130,105 @@ const AdminDashboard = () => {
     }
   };
 
+  const handleFileToBase64 = (file) => {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = error => reject(error);
+    });
+  };
+
+  const handleUploadSignature = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    if (!file.type.startsWith('image/')) {
+      toast.error("יש להעלות קובץ תמונה בלבד");
+      return;
+    }
+    
+    if (file.size > 500000) { // 500KB limit
+      toast.error("גודל הקובץ חייב להיות פחות מ-500KB");
+      return;
+    }
+    
+    try {
+      const base64 = await handleFileToBase64(file);
+      await axios.post(
+        `${API}/admin/employees/${selectedEmployee.id}/signature`,
+        { signature: base64 },
+        { headers: getAuthHeaders() }
+      );
+      toast.success("החתימה הועלתה בהצלחה!");
+      setShowSignatureDialog(false);
+      setSelectedEmployee(null);
+      fetchData();
+    } catch (error) {
+      toast.error("שגיאה בהעלאת החתימה");
+    }
+  };
+
+  const handleDeleteSignature = async (employeeId) => {
+    if (!window.confirm("האם למחוק את החתימה?")) return;
+    
+    try {
+      await axios.delete(`${API}/admin/employees/${employeeId}/signature`, {
+        headers: getAuthHeaders()
+      });
+      toast.success("החתימה נמחקה בהצלחה");
+      fetchData();
+    } catch (error) {
+      toast.error("שגיאה במחיקת החתימה");
+    }
+  };
+
+  const handleUploadStamp = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    if (!file.type.startsWith('image/')) {
+      toast.error("יש להעלות קובץ תמונה בלבד");
+      return;
+    }
+    
+    if (file.size > 500000) {
+      toast.error("גודל הקובץ חייב להיות פחות מ-500KB");
+      return;
+    }
+    
+    try {
+      const base64 = await handleFileToBase64(file);
+      await axios.post(
+        `${API}/admin/council-stamp`,
+        { stamp: base64 },
+        { headers: getAuthHeaders() }
+      );
+      toast.success("חותמת הרשות הועלתה בהצלחה!");
+      setShowStampDialog(false);
+      fetchData();
+    } catch (error) {
+      toast.error("שגיאה בהעלאת החותמת");
+    }
+  };
+
+  const handleDeleteStamp = async () => {
+    if (!window.confirm("האם למחוק את חותמת הרשות?")) return;
+    
+    try {
+      await axios.delete(`${API}/admin/council-stamp`, {
+        headers: getAuthHeaders()
+      });
+      toast.success("החותמת נמחקה בהצלחה");
+      setCouncilStamp(null);
+    } catch (error) {
+      toast.error("שגיאה במחיקת החותמת");
+    }
+  };
+
   const handleLogout = () => {
     logout();
     navigate("/");
-  };
-
-  const getStatusBadge = (status) => {
-    switch (status) {
-      case "pending":
-        return <Badge className="status-pending">ממתין</Badge>;
-      case "approved":
-        return <Badge className="status-approved">אושר</Badge>;
-      case "rejected":
-        return <Badge className="status-rejected">נדחה</Badge>;
-      default:
-        return <Badge variant="outline">{status}</Badge>;
-    }
   };
 
   if (loading) {
@@ -240,10 +332,14 @@ const AdminDashboard = () => {
 
           {/* Tabs */}
           <Tabs defaultValue="employees" className="space-y-4">
-            <TabsList className="grid w-full max-w-lg grid-cols-2">
+            <TabsList className="grid w-full max-w-2xl grid-cols-3">
               <TabsTrigger value="employees" data-testid="employees-tab">
                 <Users className="h-4 w-4 ml-2" />
                 ניהול עובדים
+              </TabsTrigger>
+              <TabsTrigger value="stamps" data-testid="stamps-tab">
+                <Stamp className="h-4 w-4 ml-2" />
+                חותמות וחתימות
               </TabsTrigger>
               <TabsTrigger value="certificates" data-testid="certificates-tab">
                 <BarChart3 className="h-4 w-4 ml-2" />
@@ -278,6 +374,7 @@ const AdminDashboard = () => {
                           <TableHead>תעודת זהות</TableHead>
                           <TableHead>טלפון</TableHead>
                           <TableHead>תפקיד</TableHead>
+                          <TableHead>חתימה</TableHead>
                           <TableHead>פעולות</TableHead>
                         </TableRow>
                       </TableHeader>
@@ -291,6 +388,38 @@ const AdminDashboard = () => {
                               <Badge variant={employee.role === "admin" ? "default" : "secondary"}>
                                 {employee.role === "admin" ? "מנהל" : "פקיד"}
                               </Badge>
+                            </TableCell>
+                            <TableCell>
+                              {employee.signature ? (
+                                <div className="flex items-center gap-2">
+                                  <img 
+                                    src={employee.signature} 
+                                    alt="חתימה" 
+                                    className="h-8 max-w-16 object-contain border rounded"
+                                  />
+                                  <Button
+                                    variant="ghost"
+                                    size="icon"
+                                    className="h-6 w-6 text-red-500"
+                                    onClick={() => handleDeleteSignature(employee.id)}
+                                  >
+                                    <Trash2 className="h-3 w-3" />
+                                  </Button>
+                                </div>
+                              ) : (
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => {
+                                    setSelectedEmployee(employee);
+                                    setShowSignatureDialog(true);
+                                  }}
+                                  data-testid={`upload-signature-${employee.id}`}
+                                >
+                                  <Upload className="h-3 w-3 ml-1" />
+                                  העלאת חתימה
+                                </Button>
+                              )}
                             </TableCell>
                             <TableCell>
                               {employee.id !== user?.id && (
@@ -310,6 +439,132 @@ const AdminDashboard = () => {
                       </TableBody>
                     </Table>
                   )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
+            {/* Stamps & Signatures Tab */}
+            <TabsContent value="stamps">
+              <div className="grid md:grid-cols-2 gap-6">
+                {/* Council Stamp */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Stamp className="h-5 w-5 text-teal-700" />
+                      חותמת הרשות
+                    </CardTitle>
+                    <CardDescription>
+                      חותמת רשמית שתופיע על כל האישורים
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    {councilStamp ? (
+                      <div className="text-center space-y-4">
+                        <div className="p-4 bg-slate-50 rounded-lg inline-block">
+                          <img 
+                            src={councilStamp} 
+                            alt="חותמת הרשות" 
+                            className="max-h-32 max-w-32 object-contain mx-auto"
+                          />
+                        </div>
+                        <div className="flex gap-2 justify-center">
+                          <Button
+                            variant="outline"
+                            onClick={() => setShowStampDialog(true)}
+                          >
+                            <Upload className="h-4 w-4 ml-2" />
+                            החלפת חותמת
+                          </Button>
+                          <Button
+                            variant="destructive"
+                            onClick={handleDeleteStamp}
+                          >
+                            <Trash2 className="h-4 w-4 ml-2" />
+                            מחיקה
+                          </Button>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="text-center py-8">
+                        <div className="w-24 h-24 border-2 border-dashed border-slate-300 rounded-full mx-auto mb-4 flex items-center justify-center">
+                          <Stamp className="h-10 w-10 text-slate-300" />
+                        </div>
+                        <p className="text-slate-500 mb-4">לא הועלתה חותמת רשות</p>
+                        <Button onClick={() => setShowStampDialog(true)} data-testid="upload-stamp-btn">
+                          <Upload className="h-4 w-4 ml-2" />
+                          העלאת חותמת
+                        </Button>
+                      </div>
+                    )}
+                  </CardContent>
+                </Card>
+
+                {/* Signatures Overview */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Pen className="h-5 w-5 text-teal-700" />
+                      חתימות עובדים
+                    </CardTitle>
+                    <CardDescription>
+                      חתימות דיגיטליות של העובדים המאשרים
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      {employees.map((employee) => (
+                        <div 
+                          key={employee.id}
+                          className="flex items-center justify-between p-3 bg-slate-50 rounded-lg"
+                        >
+                          <div>
+                            <p className="font-medium text-sm">{employee.full_name}</p>
+                            <p className="text-xs text-slate-500">
+                              {employee.role === "admin" ? "מנהל" : "פקיד"}
+                            </p>
+                          </div>
+                          {employee.signature ? (
+                            <div className="flex items-center gap-2">
+                              <img 
+                                src={employee.signature} 
+                                alt="חתימה" 
+                                className="h-8 max-w-20 object-contain border rounded bg-white p-1"
+                              />
+                              <Badge className="bg-emerald-100 text-emerald-700">
+                                <CheckCircle className="h-3 w-3 ml-1" />
+                                יש חתימה
+                              </Badge>
+                            </div>
+                          ) : (
+                            <Badge variant="outline" className="text-slate-500">
+                              אין חתימה
+                            </Badge>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                    <p className="text-xs text-slate-500 mt-4 text-center">
+                      * ניתן להעלות חתימות בלשונית "ניהול עובדים"
+                    </p>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Digital Signature Info */}
+              <Card className="mt-6 bg-blue-50 border-blue-200">
+                <CardContent className="p-4">
+                  <div className="flex items-start gap-3">
+                    <div className="p-2 bg-blue-100 rounded-lg">
+                      <FileText className="h-5 w-5 text-blue-700" />
+                    </div>
+                    <div>
+                      <h4 className="font-semibold text-blue-900">אודות חתימות דיגיטליות</h4>
+                      <p className="text-sm text-blue-700 mt-1">
+                        כל אישור שמונפק יכלול את חתימת העובד שאישר את הבקשה וחותמת הרשות.
+                        המערכת מציינת באופן אוטומטי כי המסמך נחתם דיגיטלית עם תאריך החתימה.
+                      </p>
+                    </div>
+                  </div>
                 </CardContent>
               </Card>
             </TabsContent>
@@ -476,6 +731,66 @@ const AdminDashboard = () => {
               </Button>
             </div>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Upload Signature Dialog */}
+      <Dialog open={showSignatureDialog} onOpenChange={setShowSignatureDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>העלאת חתימה</DialogTitle>
+            <DialogDescription>
+              העלו תמונה של חתימת העובד {selectedEmployee?.full_name}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="border-2 border-dashed border-slate-300 rounded-lg p-8 text-center">
+              <Pen className="h-12 w-12 text-slate-300 mx-auto mb-4" />
+              <p className="text-slate-500 mb-4">גררו קובץ לכאן או לחצו לבחירה</p>
+              <input
+                ref={signatureInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleUploadSignature}
+                className="hidden"
+              />
+              <Button variant="outline" onClick={() => signatureInputRef.current?.click()}>
+                <Upload className="h-4 w-4 ml-2" />
+                בחירת קובץ
+              </Button>
+              <p className="text-xs text-slate-400 mt-2">PNG, JPG עד 500KB</p>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Upload Stamp Dialog */}
+      <Dialog open={showStampDialog} onOpenChange={setShowStampDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>העלאת חותמת הרשות</DialogTitle>
+            <DialogDescription>
+              העלו תמונה של חותמת המועצה המקומית
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="border-2 border-dashed border-slate-300 rounded-lg p-8 text-center">
+              <Stamp className="h-12 w-12 text-slate-300 mx-auto mb-4" />
+              <p className="text-slate-500 mb-4">גררו קובץ לכאן או לחצו לבחירה</p>
+              <input
+                ref={stampInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleUploadStamp}
+                className="hidden"
+              />
+              <Button variant="outline" onClick={() => stampInputRef.current?.click()}>
+                <Upload className="h-4 w-4 ml-2" />
+                בחירת קובץ
+              </Button>
+              <p className="text-xs text-slate-400 mt-2">PNG, JPG עד 500KB (מומלץ רקע שקוף)</p>
+            </div>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
