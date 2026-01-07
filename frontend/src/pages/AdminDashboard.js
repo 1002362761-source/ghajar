@@ -365,6 +365,68 @@ const AdminDashboard = () => {
     }
   };
 
+  // Year Transition Handler
+  const handleYearTransition = async () => {
+    try {
+      const response = await axios.post(`${API}/admin/year-transition`, {}, {
+        headers: getAuthHeaders()
+      });
+      toast.success(response.data.message);
+      setShowYearTransitionDialog(false);
+      fetchData();
+    } catch (error) {
+      const message = error.response?.data?.detail || "שגיאה במעבר שנה";
+      toast.error(message);
+    }
+  };
+
+  // Export to Excel
+  const handleExportExcel = async () => {
+    try {
+      const params = new URLSearchParams();
+      if (reportStartDate) params.append("start_date", reportStartDate);
+      if (reportEndDate) params.append("end_date", reportEndDate);
+      
+      const response = await axios.get(`${API}/admin/reports/export-excel?${params.toString()}`, {
+        headers: getAuthHeaders(),
+        responseType: "blob"
+      });
+      
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", `certificates_report_${new Date().toISOString().slice(0, 10)}.xlsx`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      toast.success("הדוח יוצא בהצלחה!");
+    } catch (error) {
+      toast.error("שגיאה בייצוא הדוח");
+    }
+  };
+
+  // Sort certificates
+  const sortCertificates = (field) => {
+    if (sortField === field) {
+      setSortDirection(sortDirection === "asc" ? "desc" : "asc");
+    } else {
+      setSortField(field);
+      setSortDirection("desc");
+    }
+  };
+
+  const getSortedCertificates = () => {
+    return [...certificates].sort((a, b) => {
+      let aVal = a[sortField] || "";
+      let bVal = b[sortField] || "";
+      
+      if (sortDirection === "asc") {
+        return aVal > bVal ? 1 : -1;
+      }
+      return aVal < bVal ? 1 : -1;
+    });
+  };
+
   const handleLogout = () => {
     logout();
     navigate("/");
