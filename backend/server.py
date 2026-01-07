@@ -955,8 +955,12 @@ async def get_certificate_html(request_id: str, user: dict = Depends(get_current
     settings = await db.settings.find_one({"type": "council_stamp"}, {"_id": 0})
     council_stamp = settings.get("stamp") if settings else None
     
+    # Get council logo
+    logo_settings = await db.settings.find_one({"type": "council_logo"}, {"_id": 0})
+    council_logo = logo_settings.get("logo") if logo_settings else None
+    
     from fastapi.responses import HTMLResponse
-    html_content = generate_certificate_html(request_data, clerk_signature, council_stamp)
+    html_content = generate_certificate_html(request_data, clerk_signature, council_stamp, council_logo)
     return HTMLResponse(content=html_content)
 
 # ============== SIGNATURE & STAMP MANAGEMENT ==============
