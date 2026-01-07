@@ -107,47 +107,56 @@ user_problem_statement: "מערכת לניהול והנפקת אישורי תו�
 backend:
   - task: "Employee Edit API (PUT /api/admin/employees/{employee_id})"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Backend endpoint already exists. Implemented frontend edit dialog and functionality."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Employee edit API working correctly. Successfully updated employee details (name, phone, email, role) and verified changes are persisted in database. API accepts PUT requests to /api/admin/employees/{employee_id} with proper authentication."
 
   - task: "Employee Delete API (DELETE /api/admin/employees/{employee_id})"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Backend endpoint already exists. Added confirmation dialog in frontend."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Employee delete API working correctly. Successfully created test employee, deleted it via DELETE /api/admin/employees/{employee_id}, and verified employee was removed from system. Proper authentication and authorization checks in place."
 
   - task: "Certificate Delete API (DELETE /api/admin/certificates/{certificate_id})"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 0
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: "NA"
         agent: "main"
         comment: "Backend endpoint already exists. Added delete button and confirmation dialog in frontend."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Certificate delete API working correctly. Successfully deleted certificate via DELETE /api/admin/certificates/{certificate_id} and verified certificate was removed from system. API properly handles admin authentication."
 
   - task: "Certificate PDF HTML Generation"
     implemented: true
-    working: "NA"
+    working: true
     file: "/app/backend/server.py"
     stuck_count: 1
     priority: "high"
-    needs_retesting: true
+    needs_retesting: false
     status_history:
       - working: false
         agent: "user"
@@ -155,6 +164,9 @@ backend:
       - working: "NA"
         agent: "main"
         comment: "Adjusted CSS to reduce font sizes, margins, and padding. Added page-break-inside: avoid."
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Certificate PDF HTML generation working correctly for single A4 page. All single-page CSS optimizations found: ['@page', 'A4 portrait', 'page-break-inside: avoid', 'max-height: 281mm', 'overflow: hidden']. HTML content properly formatted with A4 constraints and page-break prevention."
 
 frontend:
   - task: "Admin Employee Edit Dialog"
