@@ -695,14 +695,14 @@ const AdminDashboard = () => {
 
           {/* Tabs */}
           <Tabs defaultValue="employees" className="space-y-4">
-            <TabsList className="grid w-full max-w-4xl grid-cols-5">
+            <TabsList className="grid w-full max-w-5xl grid-cols-6">
               <TabsTrigger value="employees" data-testid="employees-tab">
                 <Users className="h-4 w-4 ml-2" />
-                ניהול עובדים
+                עובדים
               </TabsTrigger>
               <TabsTrigger value="registrations" data-testid="registrations-tab" className="relative">
                 <UserPlus className="h-4 w-4 ml-2" />
-                רישומים חדשים
+                רישומים
                 {pendingRegistrations.length > 0 && (
                   <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
                     {pendingRegistrations.length}
