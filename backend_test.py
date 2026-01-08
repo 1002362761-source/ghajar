@@ -890,18 +890,13 @@ class GhajarAPITester:
         excel_buffer.seek(0)
         excel_base64 = base64.b64encode(excel_buffer.getvalue()).decode()
         
-        # Test import using form data (application/x-www-form-urlencoded)
-        import urllib.parse
+        # Test import using query parameter with proper URL encoding
         url = f"{self.base_url}/admin/import-residents"
-        headers = {
-            'Authorization': f'Bearer {self.admin_token}',
-            'Content-Type': 'application/x-www-form-urlencoded'
-        }
+        headers = {'Authorization': f'Bearer {self.admin_token}'}
+        params = {'file_data': excel_base64}
         
         try:
-            # Send as form-encoded data
-            form_data = urllib.parse.urlencode({'file_data': excel_base64})
-            response = requests.post(url, data=form_data, headers=headers, timeout=30)
+            response = requests.post(url, params=params, headers=headers, timeout=30)
             
             if response.status_code == 200:
                 response_data = response.json()
