@@ -89,6 +89,14 @@ const AdminDashboard = () => {
   const [sortField, setSortField] = useState("processed_at");
   const [sortDirection, setSortDirection] = useState("desc");
   
+  // Registration approval state
+  const [pendingRegistrations, setPendingRegistrations] = useState([]);
+  const [showRejectDialog, setShowRejectDialog] = useState(false);
+  const [rejectingUser, setRejectingUser] = useState(null);
+  const [rejectionReason, setRejectionReason] = useState("");
+  const [importingFile, setImportingFile] = useState(false);
+  const importFileRef = useRef(null);
+  
   const signatureInputRef = useRef(null);
   const stampInputRef = useRef(null);
   const logoInputRef = useRef(null);
@@ -108,7 +116,7 @@ const AdminDashboard = () => {
 
   const fetchData = async () => {
     try {
-      const [statsRes, employeesRes, certsRes, stampRes, logoRes, clerkStatsRes, yearSeqRes] = await Promise.all([
+      const [statsRes, employeesRes, certsRes, stampRes, logoRes, clerkStatsRes, yearSeqRes, pendingRegsRes] = await Promise.all([
         axios.get(`${API}/admin/stats`, { headers: getAuthHeaders() }),
         axios.get(`${API}/admin/employees`, { headers: getAuthHeaders() }),
         axios.get(`${API}/admin/all-certificates`, { headers: getAuthHeaders() }),
