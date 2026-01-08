@@ -172,12 +172,13 @@ const ClerkDashboard = () => {
 
   const handlePrintCertificate = async (requestId) => {
     try {
-      const response = await axios.get(`${API}/certificate/${requestId}/pdf`, {
-        headers: getAuthHeaders()
+      const response = await axios.get(`${API}/certificate/${requestId}/html`, {
+        headers: getAuthHeaders(),
+        responseType: 'text'
       });
       
       const printWindow = window.open('', '_blank', 'width=800,height=1000');
-      printWindow.document.write(response.data.html);
+      printWindow.document.write(response.data);
       printWindow.document.close();
       
       printWindow.onload = () => {
