@@ -168,6 +168,66 @@ backend:
         agent: "testing"
         comment: "✅ TESTED: Certificate PDF HTML generation working correctly for single A4 page. All single-page CSS optimizations found: ['@page', 'A4 portrait', 'page-break-inside: avoid', 'max-height: 281mm', 'overflow: hidden']. HTML content properly formatted with A4 constraints and page-break prevention."
 
+  - task: "Registration Approval Workflow"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Registration approval workflow working correctly. Step 1: New resident registration returns pending_approval: true. Step 2: Login blocked with 403 'waiting for approval' message. Step 3: Pending registrations list includes test resident. Step 4: Registration approval successful. Step 5: Login succeeds after approval. Complete workflow tested end-to-end."
+
+  - task: "Registration Rejection Workflow"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Registration rejection workflow working correctly. Successfully registered test resident, rejected registration with reason 'מסמכים לא תקינים - נדרש לעדכן כתובת בתעודת זהות', and verified rejected user was properly removed from system (login returns 401). Email notification sent to rejected user."
+
+  - task: "Excel Import Template Download (GET /api/admin/export-template)"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Excel import template download working correctly. Successfully downloaded template file with proper Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet. Template contains Hebrew headers: תעודת זהות, שם מלא, טלפון, אימייל, כתובת, שנת לידה."
+
+  - task: "Excel Import Residents (POST /api/admin/import-residents)"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Excel import residents working correctly. Successfully created test Excel file with 3 residents (יוסף כהן, מרים לוי, אחמד עלי), imported via base64 encoded file_data parameter, and verified all residents were imported successfully. API properly handles Hebrew names, validates required fields, and auto-approves imported residents."
+
+  - task: "Admin Stats with Pending Registrations (GET /api/admin/stats)"
+    implemented: true
+    working: true
+    file: "/app/backend/server.py"
+    stuck_count: 0
+    priority: "high"
+    needs_retesting: false
+    status_history:
+      - working: true
+        agent: "testing"
+        comment: "✅ TESTED: Admin stats endpoint working correctly with pending_registrations field. Successfully verified stats response includes all required fields: total_requests, pending, approved, rejected, total_residents, total_employees, pending_registrations. New pending_registrations count properly tracks unapproved resident registrations."
+
 frontend:
   - task: "Admin Employee Edit Dialog"
     implemented: true
