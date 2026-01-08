@@ -1845,6 +1845,240 @@ async def get_year_sequences(user: dict = Depends(require_admin)):
     sequences = await db.sequences.find({}, {"_id": 0}).sort("year", -1).to_list(20)
     return sequences
 
+# ============== NOTIFICATION SETTINGS ==============
+
+class NotificationSettings(BaseModel):
+    email_enabled: bool = True
+    whatsapp_enabled: bool = False
+    push_enabled: bool = True
+    notify_on_certificate_approved: bool = True
+    notify_on_certificate_rejected: bool = True
+    notify_on_registration_approved: bool = True
+    notify_on_new_request: bool = True
+
+@api_router.get("/admin/notification-settings")
+async def get_notification_settings(user: dict = Depends(require_admin)):
+    """Get notification settings"""
+    settings = await db.settings.find_one({"type": "notification_settings"}, {"_id": 0})
+    if not settings:
+        # Default settings
+        return {
+            "email_enabled": True,
+            "whatsapp_enabled": False,
+            "push_enabled": True,
+            "notify_on_certificate_approved": True,
+            "notify_on_certificate_rejected": True,
+            "notify_on_registration_approved": True,
+            "notify_on_new_request": True,
+            "twilio_configured": bool(TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN),
+            "vapid_configured": bool(VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY)
+        }
+    return {
+        **settings,
+        "twilio_configured": bool(TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN),
+        "vapid_configured": bool(VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY)
+    }
+
+@api_router.put("/admin/notification-settings")
+async def update_notification_settings(settings: NotificationSettings, user: dict = Depends(require_admin)):
+    """Update notification settings"""
+    await db.settings.update_one(
+        {"type": "notification_settings"},
+        {"$set": {
+            "type": "notification_settings",
+            **settings.model_dump(),
+            "updated_by": user["id"],
+            "updated_at": datetime.now(timezone.utc).isoformat()
+        }},
+        upsert=True
+    )
+    return {"message": "הגדרות ההתראות עודכנו בהצלחה"}
+
+# ============== WHATSAPP INTEGRATION ==============
+
+async def send_whatsapp_message(to_phone: str, message: str) -> bool:
+    """Send WhatsApp message using Twilio"""
+    if not twilio_client or not TWILIO_WHATSAPP_NUMBER:
+        logger.warning("Twilio not configured, skipping WhatsApp message")
+        return False
+    
+    try:
+        # Format phone number for WhatsApp
+        formatted_phone = to_phone.replace("-", "").replace(" ", "")
+        if not formatted_phone.startswith("+"):
+            # Assume Israeli number
+            if formatted_phone.startswith("0"):
+                formatted_phone = "+972" + formatted_phone[1:]
+            else:
+                formatted_phone = "+972" + formatted_phone
+        
+        # Run sync Twilio call in thread
+        def send_msg():
+            return twilio_client.messages.create(
+                from_=f"whatsapp:{TWILIO_WHATSAPP_NUMBER}",
+                to=f"whatsapp:{formatted_phone}",
+                body=message
+            )
+        
+        result = await asyncio.to_thread(send_msg)
+        logger.info(f"WhatsApp message sent to {formatted_phone}, SID: {result.sid}")
+        return True
+    except Exception as e:
+        logger.error(f"Failed to send WhatsApp message: {str(e)}")
+        return False
+
+@api_router.post("/admin/test-whatsapp")
+async def test_whatsapp(phone: str, user: dict = Depends(require_admin)):
+    """Test WhatsApp connection"""
+    if not twilio_client:
+        raise HTTPException(status_code=400, detail="Twilio לא מוגדר. נא להוסיף TWILIO_ACCOUNT_SID ו-TWILIO_AUTH_TOKEN")
+    
+    success = await send_whatsapp_message(phone, "🔔 הודעת בדיקה ממועצה מקומית כפר ע'ג'ר")
+    if success:
+        return {"message": "הודעת WhatsApp נשלחה בהצלחה!"}
+    raise HTTPException(status_code=500, detail="שגיאה בשליחת הודעת WhatsApp")
+
+# ============== PUSH NOTIFICATIONS ==============
+
+class PushSubscription(BaseModel):
+    endpoint: str
+    keys: Dict[str, str]
+
+@api_router.get("/push/vapid-key")
+async def get_vapid_public_key():
+    """Get VAPID public key for push subscription"""
+    if not VAPID_PUBLIC_KEY:
+        raise HTTPException(status_code=400, detail="Push notifications not configured")
+    return {"publicKey": VAPID_PUBLIC_KEY}
+
+@api_router.post("/push/subscribe")
+async def subscribe_push(subscription: PushSubscription, user: dict = Depends(get_current_user)):
+    """Subscribe to push notifications"""
+    await db.push_subscriptions.update_one(
+        {"user_id": user["id"]},
+        {"$set": {
+            "user_id": user["id"],
+            "user_role": user["role"],
+            "endpoint": subscription.endpoint,
+            "keys": subscription.keys,
+            "created_at": datetime.now(timezone.utc).isoformat()
+        }},
+        upsert=True
+    )
+    return {"message": "נרשמת להתראות בהצלחה"}
+
+@api_router.delete("/push/unsubscribe")
+async def unsubscribe_push(user: dict = Depends(get_current_user)):
+    """Unsubscribe from push notifications"""
+    await db.push_subscriptions.delete_many({"user_id": user["id"]})
+    return {"message": "בוטלה ההרשמה להתראות"}
+
+async def send_push_notification(user_id: str, title: str, body: str, url: str = "/"):
+    """Send push notification to a specific user"""
+    if not VAPID_PUBLIC_KEY or not VAPID_PRIVATE_KEY:
+        return False
+    
+    subscriptions = await db.push_subscriptions.find({"user_id": user_id}, {"_id": 0}).to_list(10)
+    
+    for sub in subscriptions:
+        try:
+            subscription_info = {
+                "endpoint": sub["endpoint"],
+                "keys": sub["keys"]
+            }
+            
+            payload = json.dumps({
+                "title": title,
+                "body": body,
+                "url": url,
+                "icon": "/logo192.png"
+            })
+            
+            await asyncio.to_thread(
+                webpush,
+                subscription_info,
+                payload,
+                vapid_private_key=VAPID_PRIVATE_KEY,
+                vapid_claims=VAPID_CLAIMS
+            )
+            logger.info(f"Push notification sent to user {user_id}")
+        except WebPushException as e:
+            logger.error(f"Push notification failed: {str(e)}")
+            # Remove invalid subscription
+            if e.response and e.response.status_code in [404, 410]:
+                await db.push_subscriptions.delete_one({"endpoint": sub["endpoint"]})
+    
+    return True
+
+async def send_push_to_role(role: str, title: str, body: str, url: str = "/"):
+    """Send push notification to all users with a specific role"""
+    subscriptions = await db.push_subscriptions.find({"user_role": role}, {"_id": 0}).to_list(100)
+    
+    for sub in subscriptions:
+        try:
+            subscription_info = {
+                "endpoint": sub["endpoint"],
+                "keys": sub["keys"]
+            }
+            
+            payload = json.dumps({
+                "title": title,
+                "body": body,
+                "url": url,
+                "icon": "/logo192.png"
+            })
+            
+            await asyncio.to_thread(
+                webpush,
+                subscription_info,
+                payload,
+                vapid_private_key=VAPID_PRIVATE_KEY,
+                vapid_claims=VAPID_CLAIMS
+            )
+        except Exception as e:
+            logger.error(f"Push to role failed: {str(e)}")
+
+# ============== UNIFIED NOTIFICATION SENDER ==============
+
+async def send_all_notifications(
+    user_id: str = None,
+    user_phone: str = None,
+    user_email: str = None,
+    title: str = "",
+    body: str = "",
+    email_html: str = None,
+    notification_type: str = "general",
+    url: str = "/"
+):
+    """Send notifications via all enabled channels"""
+    settings = await db.settings.find_one({"type": "notification_settings"}, {"_id": 0})
+    if not settings:
+        settings = {
+            "email_enabled": True,
+            "whatsapp_enabled": False,
+            "push_enabled": True
+        }
+    
+    results = {"email": False, "whatsapp": False, "push": False}
+    
+    # Send email
+    if settings.get("email_enabled") and user_email:
+        results["email"] = await send_email_notification(
+            user_email, 
+            title, 
+            email_html or f"<p>{body}</p>"
+        )
+    
+    # Send WhatsApp
+    if settings.get("whatsapp_enabled") and user_phone:
+        results["whatsapp"] = await send_whatsapp_message(user_phone, f"{title}\n\n{body}")
+    
+    # Send Push
+    if settings.get("push_enabled") and user_id:
+        results["push"] = await send_push_notification(user_id, title, body, url)
+    
+    return results
+
 # Include the router in the main app
 app.include_router(api_router)
 
