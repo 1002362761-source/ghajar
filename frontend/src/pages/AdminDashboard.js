@@ -151,10 +151,33 @@ const AdminDashboard = () => {
       setClerkStats(clerkStatsRes.data);
       setYearSequences(yearSeqRes.data);
       setPendingRegistrations(pendingRegsRes.data);
+      if (notifSettingsRes.data) {
+        setNotificationSettings(prev => ({ ...prev, ...notifSettingsRes.data }));
+      }
     } catch (error) {
       toast.error("שגיאה בטעינת הנתונים");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSaveNotificationSettings = async () => {
+    setSavingSettings(true);
+    try {
+      await axios.put(`${API}/admin/notification-settings`, {
+        email_enabled: notificationSettings.email_enabled,
+        whatsapp_enabled: notificationSettings.whatsapp_enabled,
+        push_enabled: notificationSettings.push_enabled,
+        notify_on_certificate_approved: notificationSettings.notify_on_certificate_approved,
+        notify_on_certificate_rejected: notificationSettings.notify_on_certificate_rejected,
+        notify_on_registration_approved: notificationSettings.notify_on_registration_approved,
+        notify_on_new_request: notificationSettings.notify_on_new_request
+      }, { headers: getAuthHeaders() });
+      toast.success("הגדרות ההתראות נשמרו בהצלחה!");
+    } catch (error) {
+      toast.error("שגיאה בשמירת ההגדרות");
+    } finally {
+      setSavingSettings(false);
     }
   };
 
