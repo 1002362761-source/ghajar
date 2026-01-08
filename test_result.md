@@ -294,7 +294,8 @@ metadata:
 
 test_plan:
   current_focus:
-    - "All P0 frontend features tested and working successfully"
+    - "Registration approval and Excel import features tested successfully"
+    - "All new backend APIs working correctly"
   stuck_tasks: []
   test_all: false
   test_priority: "high_first"
@@ -306,3 +307,5 @@ agent_communication:
     message: "✅ BACKEND TESTING COMPLETE: All P0 features tested successfully! Employee Edit API (PUT /api/admin/employees/{id}) - WORKING: Updates employee details and persists changes. Employee Delete API (DELETE /api/admin/employees/{id}) - WORKING: Deletes employees and removes from system. Certificate Delete API (DELETE /api/admin/certificates/{id}) - WORKING: Deletes certificates successfully. Certificate PDF HTML Generation - WORKING: Single A4 page optimizations confirmed with all required CSS constraints. All backend APIs functioning correctly with proper authentication. 15/15 tests passed (100% success rate)."
   - agent: "testing"
     message: "✅ FRONTEND TESTING COMPLETE: All P0 frontend features tested successfully! Admin Employee Edit Dialog - WORKING: Edit button opens dialog, form fields editable, save button processes changes. Admin Employee Delete Confirmation - WORKING: Delete button shows AlertDialog with employee name, cancel button closes dialog. Admin Certificate Delete Button - WORKING: Delete button shows AlertDialog with certificate details, cancel button closes dialog. PDF View Feature - WORKING: Eye icon navigates to certificate view, PDF print button exists with 'הדפסת PDF (A4)' text, certificate displays in A4 format. All UI components functioning correctly with Hebrew RTL layout and proper data-testid attributes. 4/4 frontend tests passed (100% success rate)."
+  - agent: "testing"
+    message: "✅ NEW FEATURES TESTING COMPLETE: Registration approval and Excel import features tested successfully! Registration Approval Workflow - WORKING: Complete end-to-end workflow from registration → pending approval → admin approval → successful login. Registration Rejection Workflow - WORKING: Rejection with reason, email notification, and user cleanup. Excel Import Template - WORKING: Proper Excel file download with Hebrew headers. Excel Import Residents - WORKING: Successfully imports residents from Excel with validation and auto-approval. Admin Stats - WORKING: Now includes pending_registrations count. All new backend APIs functioning correctly. 5/5 new feature tests passed (100% success rate)."
