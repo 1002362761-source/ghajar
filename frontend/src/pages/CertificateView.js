@@ -30,12 +30,14 @@ const CertificateView = () => {
       });
       setCertificate(response.data);
       
-      // Fetch certificate HTML
+      // Fetch certificate HTML (returns HTML directly, not JSON)
       const htmlResponse = await axios.get(`${API}/certificate/${id}/html`, {
-        headers: getAuthHeaders()
+        headers: getAuthHeaders(),
+        responseType: 'text'
       });
-      setCertificateHtml(htmlResponse.data.html);
+      setCertificateHtml(htmlResponse.data);
     } catch (error) {
+      console.error("Error loading certificate:", error);
       toast.error("שגיאה בטעינת האישור");
     } finally {
       setLoading(false);
