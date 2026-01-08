@@ -12,6 +12,7 @@ import time
 import base64
 from openpyxl import Workbook
 from io import BytesIO
+import urllib.parse
 
 class GhajarAPITester:
     def __init__(self, base_url="https://resident-certs.preview.emergentagent.com/api"):
