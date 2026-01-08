@@ -58,8 +58,8 @@ const RegisterPage = () => {
       delete submitData.confirm_password;
       
       const result = await register(submitData);
-      toast.success(result.message);
-      toast.info(`קוד אימות: ${result.verification_code}`, { duration: 10000 });
+      toast.success("נרשמת בהצלחה!", { duration: 5000 });
+      toast.info("הרישום שלך ממתין לאישור מהמועצה. תקבל הודעה כאשר הרישום יאושר.", { duration: 8000 });
       navigate("/login");
     } catch (error) {
       const message = error.response?.data?.detail || "שגיאה בהרשמה";
