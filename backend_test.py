@@ -889,27 +889,30 @@ class GhajarAPITester:
         excel_buffer.seek(0)
         excel_base64 = base64.b64encode(excel_buffer.getvalue()).decode()
         
-        # Test import using form data with file_data parameter
-        success, response, status = self.make_request(
-            'POST', 'admin/import-residents',
-            data={"file_data": excel_base64},
-            token=self.admin_token,
-            form_data=True
-        )
+        # Test import using query parameter (based on FastAPI function signature)
+        url = f"{self.base_url}/admin/import-residents?file_data={excel_base64}"
+        headers = {'Authorization': f'Bearer {self.admin_token}'}
         
-        if success:
-            success_count = response.get('success_count', 0)
-            error_count = response.get('error_count', 0)
+        try:
+            response = requests.post(url, headers=headers, timeout=30)
             
-            if success_count > 0:
-                self.log_test("Excel import residents", True, f"Imported {success_count} residents successfully, {error_count} errors")
-                self.imported_residents = test_residents  # Store for verification
-                return True
+            if response.status_code == 200:
+                response_data = response.json()
+                success_count = response_data.get('success_count', 0)
+                error_count = response_data.get('error_count', 0)
+                
+                if success_count > 0:
+                    self.log_test("Excel import residents", True, f"Imported {success_count} residents successfully, {error_count} errors")
+                    self.imported_residents = test_residents  # Store for verification
+                    return True
+                else:
+                    self.log_test("Excel import residents", False, f"No residents imported. Errors: {response_data.get('errors', [])}")
+                    return False
             else:
-                self.log_test("Excel import residents", False, f"No residents imported. Errors: {response.get('errors', [])}")
+                self.log_test("Excel import residents", False, f"Status: {response.status_code}, Response: {response.text[:200]}")
                 return False
-        else:
-            self.log_test("Excel import residents", False, f"Status: {status}, Response: {response}")
+        except Exception as e:
+            self.log_test("Excel import residents", False, f"Exception: {str(e)}")
             return False
 
     def test_stats_with_pending_registrations(self):
