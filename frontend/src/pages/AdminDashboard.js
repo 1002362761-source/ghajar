@@ -793,6 +793,106 @@ const AdminDashboard = () => {
               </Card>
             </TabsContent>
 
+            {/* Registrations Tab */}
+            <TabsContent value="registrations">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between">
+                  <div>
+                    <CardTitle className="flex items-center gap-2">
+                      <UserPlus className="h-5 w-5" />
+                      רישומים ממתינים לאישור
+                    </CardTitle>
+                    <CardDescription>אישור או דחייה של תושבים חדשים שנרשמו למערכת</CardDescription>
+                  </div>
+                  <div className="flex gap-2">
+                    <Button variant="outline" onClick={handleDownloadTemplate} data-testid="download-template-btn">
+                      <Download className="h-4 w-4 ml-2" />
+                      הורד תבנית
+                    </Button>
+                    <input
+                      ref={importFileRef}
+                      type="file"
+                      accept=".xlsx,.xls"
+                      onChange={handleImportFile}
+                      className="hidden"
+                    />
+                    <Button 
+                      onClick={() => importFileRef.current?.click()}
+                      disabled={importingFile}
+                      data-testid="import-residents-btn"
+                    >
+                      <FileSpreadsheet className="h-4 w-4 ml-2" />
+                      {importingFile ? "מייבא..." : "ייבוא מאקסל"}
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {pendingRegistrations.length === 0 ? (
+                    <div className="text-center py-12">
+                      <UserCheck className="h-12 w-12 text-emerald-300 mx-auto mb-4" />
+                      <p className="text-slate-500">אין רישומים ממתינים לאישור</p>
+                      <p className="text-sm text-slate-400 mt-2">כל התושבים החדשים אושרו</p>
+                    </div>
+                  ) : (
+                    <div className="overflow-x-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead>שם מלא</TableHead>
+                            <TableHead>תעודת זהות</TableHead>
+                            <TableHead>טלפון</TableHead>
+                            <TableHead>אימייל</TableHead>
+                            <TableHead>תאריך רישום</TableHead>
+                            <TableHead>פעולות</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {pendingRegistrations.map((reg) => (
+                            <TableRow key={reg.id}>
+                              <TableCell className="font-medium">{reg.full_name}</TableCell>
+                              <TableCell dir="ltr">{reg.id_number}</TableCell>
+                              <TableCell dir="ltr">{reg.phone}</TableCell>
+                              <TableCell dir="ltr">{reg.email || "-"}</TableCell>
+                              <TableCell>
+                                {reg.created_at 
+                                  ? new Date(reg.created_at).toLocaleDateString('he-IL')
+                                  : "-"}
+                              </TableCell>
+                              <TableCell>
+                                <div className="flex gap-2">
+                                  <Button
+                                    size="sm"
+                                    className="bg-emerald-600 hover:bg-emerald-700"
+                                    onClick={() => handleApproveRegistration(reg.id)}
+                                    data-testid={`approve-reg-${reg.id}`}
+                                  >
+                                    <UserCheck className="h-4 w-4 ml-1" />
+                                    אישור
+                                  </Button>
+                                  <Button
+                                    size="sm"
+                                    variant="destructive"
+                                    onClick={() => {
+                                      setRejectingUser(reg);
+                                      setShowRejectDialog(true);
+                                    }}
+                                    data-testid={`reject-reg-${reg.id}`}
+                                  >
+                                    <UserX className="h-4 w-4 ml-1" />
+                                    דחייה
+                                  </Button>
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          ))}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            </TabsContent>
+
             {/* Stamps & Signatures Tab */}
             <TabsContent value="stamps">
               <div className="grid md:grid-cols-3 gap-6">
