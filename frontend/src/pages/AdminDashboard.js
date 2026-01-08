@@ -1347,6 +1347,141 @@ const AdminDashboard = () => {
                 </Card>
               </div>
             </TabsContent>
+
+            {/* Settings Tab */}
+            <TabsContent value="settings">
+              <div className="grid gap-6">
+                {/* Notification Settings Card */}
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Bell className="h-5 w-5" />
+                      הגדרות התראות
+                    </CardTitle>
+                    <CardDescription>ניהול ערוצי ההתראות במערכת</CardDescription>
+                  </CardHeader>
+                  <CardContent className="space-y-6">
+                    {/* Channels */}
+                    <div className="space-y-4">
+                      <h4 className="font-medium text-sm text-slate-700">ערוצי התראות</h4>
+                      
+                      <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
+                        <div className="flex items-center gap-3">
+                          <Mail className="h-5 w-5 text-blue-600" />
+                          <div>
+                            <p className="font-medium">אימייל</p>
+                            <p className="text-sm text-slate-500">שליחת התראות במייל</p>
+                          </div>
+                        </div>
+                        <Switch 
+                          checked={notificationSettings.email_enabled}
+                          onCheckedChange={(checked) => setNotificationSettings(prev => ({ ...prev, email_enabled: checked }))}
+                        />
+                      </div>
+                      
+                      <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
+                        <div className="flex items-center gap-3">
+                          <MessageCircle className="h-5 w-5 text-green-600" />
+                          <div>
+                            <p className="font-medium">WhatsApp</p>
+                            <p className="text-sm text-slate-500">
+                              {notificationSettings.twilio_configured 
+                                ? "שליחת התראות ב-WhatsApp"
+                                : "לא מוגדר - נדרש הגדרת Twilio"}
+                            </p>
+                          </div>
+                        </div>
+                        <Switch 
+                          checked={notificationSettings.whatsapp_enabled}
+                          onCheckedChange={(checked) => setNotificationSettings(prev => ({ ...prev, whatsapp_enabled: checked }))}
+                          disabled={!notificationSettings.twilio_configured}
+                        />
+                      </div>
+                      
+                      <div className="flex items-center justify-between p-3 bg-slate-50 rounded-lg">
+                        <div className="flex items-center gap-3">
+                          <Bell className="h-5 w-5 text-purple-600" />
+                          <div>
+                            <p className="font-medium">Push Notifications</p>
+                            <p className="text-sm text-slate-500">התראות בדפדפן</p>
+                          </div>
+                        </div>
+                        <Switch 
+                          checked={notificationSettings.push_enabled}
+                          onCheckedChange={(checked) => setNotificationSettings(prev => ({ ...prev, push_enabled: checked }))}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Notification Types */}
+                    <div className="space-y-4 pt-4 border-t">
+                      <h4 className="font-medium text-sm text-slate-700">סוגי התראות</h4>
+                      
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">התראה בעת אישור בקשה</span>
+                        <Switch 
+                          checked={notificationSettings.notify_on_certificate_approved}
+                          onCheckedChange={(checked) => setNotificationSettings(prev => ({ ...prev, notify_on_certificate_approved: checked }))}
+                        />
+                      </div>
+                      
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">התראה בעת דחיית בקשה</span>
+                        <Switch 
+                          checked={notificationSettings.notify_on_certificate_rejected}
+                          onCheckedChange={(checked) => setNotificationSettings(prev => ({ ...prev, notify_on_certificate_rejected: checked }))}
+                        />
+                      </div>
+                      
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">התראה בעת אישור רישום</span>
+                        <Switch 
+                          checked={notificationSettings.notify_on_registration_approved}
+                          onCheckedChange={(checked) => setNotificationSettings(prev => ({ ...prev, notify_on_registration_approved: checked }))}
+                        />
+                      </div>
+                      
+                      <div className="flex items-center justify-between">
+                        <span className="text-sm">התראה לפקידים על בקשה חדשה</span>
+                        <Switch 
+                          checked={notificationSettings.notify_on_new_request}
+                          onCheckedChange={(checked) => setNotificationSettings(prev => ({ ...prev, notify_on_new_request: checked }))}
+                        />
+                      </div>
+                    </div>
+
+                    <Button 
+                      onClick={handleSaveNotificationSettings}
+                      disabled={savingSettings}
+                      className="w-full"
+                    >
+                      {savingSettings ? "שומר..." : "שמור הגדרות"}
+                    </Button>
+                  </CardContent>
+                </Card>
+
+                {/* WhatsApp Configuration Info */}
+                {!notificationSettings.twilio_configured && (
+                  <Card className="border-amber-200 bg-amber-50">
+                    <CardHeader>
+                      <CardTitle className="flex items-center gap-2 text-amber-800 text-base">
+                        <MessageCircle className="h-5 w-5" />
+                        הגדרת WhatsApp (Twilio)
+                      </CardTitle>
+                    </CardHeader>
+                    <CardContent className="text-sm text-amber-700">
+                      <p className="mb-2">כדי להפעיל התראות WhatsApp, יש להוסיף את המשתנים הבאים ל-.env:</p>
+                      <ul className="list-disc list-inside space-y-1 bg-white p-3 rounded border border-amber-200 font-mono text-xs">
+                        <li>TWILIO_ACCOUNT_SID</li>
+                        <li>TWILIO_AUTH_TOKEN</li>
+                        <li>TWILIO_WHATSAPP_NUMBER</li>
+                      </ul>
+                      <p className="mt-2">ניתן להירשם בחינם ב-<a href="https://www.twilio.com" target="_blank" rel="noopener noreferrer" className="underline">twilio.com</a></p>
+                    </CardContent>
+                  </Card>
+                )}
+              </div>
+            </TabsContent>
           </Tabs>
         </motion.div>
       </main>
