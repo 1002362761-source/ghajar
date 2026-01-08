@@ -889,11 +889,12 @@ class GhajarAPITester:
         excel_buffer.seek(0)
         excel_base64 = base64.b64encode(excel_buffer.getvalue()).decode()
         
-        # Test import using JSON data with file_data parameter
+        # Test import using form data with file_data parameter
         success, response, status = self.make_request(
             'POST', 'admin/import-residents',
             data={"file_data": excel_base64},
-            token=self.admin_token
+            token=self.admin_token,
+            form_data=True
         )
         
         if success:
