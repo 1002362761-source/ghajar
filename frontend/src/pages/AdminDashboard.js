@@ -1333,6 +1333,49 @@ const AdminDashboard = () => {
         </AlertDialogContent>
       </AlertDialog>
 
+      {/* Reject Registration Dialog */}
+      <Dialog open={showRejectDialog} onOpenChange={setShowRejectDialog}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle className="text-red-600">דחיית רישום</DialogTitle>
+            <DialogDescription>
+              האם אתה בטוח שברצונך לדחות את הרישום של <strong>{rejectingUser?.full_name}</strong>?
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="rejection_reason">סיבת הדחייה *</Label>
+              <Input
+                id="rejection_reason"
+                placeholder="נא להזין את סיבת הדחייה"
+                value={rejectionReason}
+                onChange={(e) => setRejectionReason(e.target.value)}
+                data-testid="rejection-reason-input"
+              />
+            </div>
+            <p className="text-sm text-slate-500">
+              התושב יקבל הודעה במייל עם סיבת הדחייה והרישום יימחק מהמערכת.
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => {
+              setShowRejectDialog(false);
+              setRejectingUser(null);
+              setRejectionReason("");
+            }}>
+              ביטול
+            </Button>
+            <Button 
+              variant="destructive" 
+              onClick={handleRejectRegistration}
+              data-testid="confirm-reject-btn"
+            >
+              דחייה
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {/* Add Employee Dialog */}
       <Dialog open={showAddEmployee} onOpenChange={setShowAddEmployee}>
         <DialogContent>
