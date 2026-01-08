@@ -255,6 +255,13 @@ async def login(data: UserLogin):
     if not user or not verify_password(data.password, user.get("password_hash", "")):
         raise HTTPException(status_code=401, detail="תעודת זהות או סיסמה שגויים")
     
+    # Check if resident is approved
+    if user["role"] == "resident" and not user.get("is_approved", False):
+        raise HTTPException(
+            status_code=403, 
+            detail="הרישום שלך עדיין ממתין לאישור מהמועצה. תקבל הודעה כאשר הרישום יאושר."
+        )
+    
     token = create_token(user["id"], user["role"])
     return {
         "token": token,
@@ -263,7 +270,8 @@ async def login(data: UserLogin):
             "id_number": user["id_number"],
             "full_name": user["full_name"],
             "role": user["role"],
-            "is_verified": user["is_verified"]
+            "is_verified": user["is_verified"],
+            "is_approved": user.get("is_approved", True)
         }
     }
 
