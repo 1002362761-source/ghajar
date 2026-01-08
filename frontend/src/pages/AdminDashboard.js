@@ -711,15 +711,19 @@ const AdminDashboard = () => {
               </TabsTrigger>
               <TabsTrigger value="stamps" data-testid="stamps-tab">
                 <Stamp className="h-4 w-4 ml-2" />
-                חותמות וחתימות
+                חותמות
               </TabsTrigger>
               <TabsTrigger value="certificates" data-testid="certificates-tab">
                 <BarChart3 className="h-4 w-4 ml-2" />
-                אישורים שהונפקו
+                אישורים
               </TabsTrigger>
               <TabsTrigger value="reports" data-testid="reports-tab">
                 <TrendingUp className="h-4 w-4 ml-2" />
-                דוחות ומעבר שנה
+                דוחות
+              </TabsTrigger>
+              <TabsTrigger value="settings" data-testid="settings-tab">
+                <Settings className="h-4 w-4 ml-2" />
+                הגדרות
               </TabsTrigger>
             </TabsList>
 
