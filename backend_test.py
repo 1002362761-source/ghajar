@@ -957,7 +957,13 @@ class GhajarAPITester:
             self.test_employee_delete_api,
             self.test_certificate_delete_api,
             self.test_admin_stats,
-            self.test_certificate_pdf_generation
+            self.test_certificate_pdf_generation,
+            # New registration approval and Excel import tests
+            self.test_registration_approval_workflow,
+            self.test_registration_rejection_workflow,
+            self.test_excel_import_template,
+            self.test_excel_import_residents,
+            self.test_stats_with_pending_registrations
         ]
         
         for test in tests:
