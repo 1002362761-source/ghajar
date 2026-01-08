@@ -8,7 +8,21 @@ import ResidentDashboard from "./pages/ResidentDashboard";
 import ClerkDashboard from "./pages/ClerkDashboard";
 import AdminDashboard from "./pages/AdminDashboard";
 import CertificateView from "./pages/CertificateView";
+import { InstallPrompt, PushNotificationManager } from "./components/PWAPrompts";
+import { useEffect } from "react";
 import "./App.css";
+
+// Register Service Worker
+const registerServiceWorker = async () => {
+  if ('serviceWorker' in navigator) {
+    try {
+      const registration = await navigator.serviceWorker.register('/sw.js');
+      console.log('Service Worker registered:', registration);
+    } catch (error) {
+      console.log('Service Worker registration failed:', error);
+    }
+  }
+};
 
 // Protected Route Component
 const ProtectedRoute = ({ children, allowedRoles }) => {
