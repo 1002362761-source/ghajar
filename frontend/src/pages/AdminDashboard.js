@@ -437,6 +437,108 @@ const AdminDashboard = () => {
     });
   };
 
+  // Registration approval handlers
+  const handleApproveRegistration = async (userId) => {
+    try {
+      await axios.post(`${API}/admin/registrations/${userId}/approve`, {}, {
+        headers: getAuthHeaders()
+      });
+      toast.success("הרישום אושר בהצלחה!");
+      fetchData();
+    } catch (error) {
+      const message = error.response?.data?.detail || "שגיאה באישור הרישום";
+      toast.error(message);
+    }
+  };
+
+  const handleRejectRegistration = async () => {
+    if (!rejectingUser || !rejectionReason.trim()) {
+      toast.error("נא להזין סיבת דחייה");
+      return;
+    }
+    
+    try {
+      await axios.post(`${API}/admin/registrations/${rejectingUser.id}/reject`, 
+        { reason: rejectionReason },
+        { headers: getAuthHeaders() }
+      );
+      toast.success("הרישום נדחה בהצלחה");
+      setShowRejectDialog(false);
+      setRejectingUser(null);
+      setRejectionReason("");
+      fetchData();
+    } catch (error) {
+      const message = error.response?.data?.detail || "שגיאה בדחיית הרישום";
+      toast.error(message);
+    }
+  };
+
+  // Import residents from Excel
+  const handleImportFile = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    if (!file.name.endsWith('.xlsx') && !file.name.endsWith('.xls')) {
+      toast.error("נא להעלות קובץ Excel בלבד");
+      return;
+    }
+    
+    setImportingFile(true);
+    
+    try {
+      const reader = new FileReader();
+      reader.onload = async (event) => {
+        try {
+          const base64 = event.target.result;
+          const response = await axios.post(`${API}/admin/import-residents`, 
+            { file_data: base64 },
+            { headers: { ...getAuthHeaders(), "Content-Type": "application/json" } }
+          );
+          
+          if (response.data.success_count > 0) {
+            toast.success(response.data.message);
+          }
+          if (response.data.error_count > 0) {
+            toast.warning(`${response.data.error_count} שורות נכשלו בייבוא`);
+            response.data.errors.forEach(err => console.error(err));
+          }
+          fetchData();
+        } catch (error) {
+          const message = error.response?.data?.detail || "שגיאה בייבוא הקובץ";
+          toast.error(message);
+        } finally {
+          setImportingFile(false);
+        }
+      };
+      reader.readAsDataURL(file);
+    } catch (error) {
+      toast.error("שגיאה בקריאת הקובץ");
+      setImportingFile(false);
+    }
+    
+    // Reset file input
+    e.target.value = "";
+  };
+
+  const handleDownloadTemplate = async () => {
+    try {
+      const response = await axios.get(`${API}/admin/export-template`, {
+        headers: getAuthHeaders(),
+        responseType: "blob"
+      });
+      
+      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const link = document.createElement("a");
+      link.href = url;
+      link.setAttribute("download", "import_template.xlsx");
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } catch (error) {
+      toast.error("שגיאה בהורדת התבנית");
+    }
+  };
+
   const handleLogout = () => {
     logout();
     navigate("/");
