@@ -1,11 +1,13 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useAuth } from "../context/AuthContext";
 import { Button } from "../components/ui/button";
 import { toast } from "sonner";
-import { ArrowRight, Download, Printer, FileText, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowRight, Download, Printer, FileText, ZoomIn, ZoomOut, Loader2 } from "lucide-react";
 import { motion } from "framer-motion";
+import jsPDF from "jspdf";
+import html2canvas from "html2canvas";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
 
@@ -16,7 +18,9 @@ const CertificateView = () => {
   const [certificate, setCertificate] = useState(null);
   const [certificateHtml, setCertificateHtml] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [zoom, setZoom] = useState(100);
+  const [downloading, setDownloading] = useState(false);
+  const [zoom, setZoom] = useState(85);
+  const certificateRef = useRef(null);
 
   useEffect(() => {
     fetchCertificate();
@@ -66,23 +70,64 @@ const CertificateView = () => {
   };
 
   const handleDownloadPDF = async () => {
-    if (!certificateHtml) {
+    if (!certificateRef.current || !certificateHtml) {
       toast.error("האישור עדיין לא נטען");
       return;
     }
     
-    // Create download with HTML
-    const blob = new Blob([certificateHtml], { type: 'text/html' });
-    const url = window.URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `certificate_${certificate?.certificate_number?.replace('/', '_') || id}.html`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    window.URL.revokeObjectURL(url);
+    setDownloading(true);
     
-    toast.success("האישור הורד בהצלחה - פתח את הקובץ והדפס כ-PDF");
+    try {
+      // Create a temporary container for rendering
+      const tempContainer = document.createElement('div');
+      tempContainer.innerHTML = certificateHtml;
+      tempContainer.style.position = 'absolute';
+      tempContainer.style.left = '-9999px';
+      tempContainer.style.top = '0';
+      tempContainer.style.width = '210mm';
+      tempContainer.style.backgroundColor = 'white';
+      document.body.appendChild(tempContainer);
+      
+      // Wait for images to load
+      await new Promise(resolve => setTimeout(resolve, 500));
+      
+      // Create canvas from HTML
+      const canvas = await html2canvas(tempContainer, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: '#ffffff',
+        width: 794, // A4 width at 96 DPI
+        height: 1123, // A4 height at 96 DPI
+      });
+      
+      // Remove temporary container
+      document.body.removeChild(tempContainer);
+      
+      // Create PDF
+      const pdf = new jsPDF({
+        orientation: 'portrait',
+        unit: 'mm',
+        format: 'a4'
+      });
+      
+      const imgData = canvas.toDataURL('image/jpeg', 0.95);
+      const pdfWidth = pdf.internal.pageSize.getWidth();
+      const pdfHeight = pdf.internal.pageSize.getHeight();
+      
+      pdf.addImage(imgData, 'JPEG', 0, 0, pdfWidth, pdfHeight);
+      
+      // Download
+      const fileName = `certificate_${certificate?.certificate_number?.replace('/', '_') || id}.pdf`;
+      pdf.save(fileName);
+      
+      toast.success("האישור הורד בהצלחה!");
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      toast.error("שגיאה ביצירת ה-PDF");
+    } finally {
+      setDownloading(false);
+    }
   };
 
   const goBack = () => {
@@ -153,10 +198,15 @@ const CertificateView = () => {
           <Button 
             variant="outline" 
             onClick={handleDownloadPDF}
+            disabled={downloading}
             className="border-slate-600 text-white hover:bg-slate-700"
           >
-            <Download className="ml-2 h-4 w-4" />
-            הורדה
+            {downloading ? (
+              <Loader2 className="ml-2 h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="ml-2 h-4 w-4" />
+            )}
+            {downloading ? "מוריד..." : "הורדת PDF"}
           </Button>
           <Button 
             onClick={handlePrintPDF}
@@ -182,6 +232,7 @@ const CertificateView = () => {
         >
           {certificateHtml ? (
             <div 
+              ref={certificateRef}
               className="bg-white shadow-2xl"
               style={{ 
                 width: '210mm', 
