@@ -99,6 +99,20 @@ const AdminDashboard = () => {
   const [importingFile, setImportingFile] = useState(false);
   const importFileRef = useRef(null);
   
+  // Notification settings state
+  const [notificationSettings, setNotificationSettings] = useState({
+    email_enabled: true,
+    whatsapp_enabled: false,
+    push_enabled: true,
+    notify_on_certificate_approved: true,
+    notify_on_certificate_rejected: true,
+    notify_on_registration_approved: true,
+    notify_on_new_request: true,
+    twilio_configured: false,
+    vapid_configured: false
+  });
+  const [savingSettings, setSavingSettings] = useState(false);
+  
   const signatureInputRef = useRef(null);
   const stampInputRef = useRef(null);
   const logoInputRef = useRef(null);
@@ -118,7 +132,7 @@ const AdminDashboard = () => {
 
   const fetchData = async () => {
     try {
-      const [statsRes, employeesRes, certsRes, stampRes, logoRes, clerkStatsRes, yearSeqRes, pendingRegsRes] = await Promise.all([
+      const [statsRes, employeesRes, certsRes, stampRes, logoRes, clerkStatsRes, yearSeqRes, pendingRegsRes, notifSettingsRes] = await Promise.all([
         axios.get(`${API}/admin/stats`, { headers: getAuthHeaders() }),
         axios.get(`${API}/admin/employees`, { headers: getAuthHeaders() }),
         axios.get(`${API}/admin/all-certificates`, { headers: getAuthHeaders() }),
@@ -126,7 +140,8 @@ const AdminDashboard = () => {
         axios.get(`${API}/admin/council-logo`, { headers: getAuthHeaders() }).catch(() => ({ data: { logo: null } })),
         axios.get(`${API}/admin/reports/by-clerk`, { headers: getAuthHeaders() }).catch(() => ({ data: [] })),
         axios.get(`${API}/admin/year-sequences`, { headers: getAuthHeaders() }).catch(() => ({ data: [] })),
-        axios.get(`${API}/admin/pending-registrations`, { headers: getAuthHeaders() }).catch(() => ({ data: [] }))
+        axios.get(`${API}/admin/pending-registrations`, { headers: getAuthHeaders() }).catch(() => ({ data: [] })),
+        axios.get(`${API}/admin/notification-settings`, { headers: getAuthHeaders() }).catch(() => ({ data: {} }))
       ]);
       setStats(statsRes.data);
       setEmployees(employeesRes.data);
