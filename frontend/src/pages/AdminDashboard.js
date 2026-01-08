@@ -123,7 +123,8 @@ const AdminDashboard = () => {
         axios.get(`${API}/admin/council-stamp`, { headers: getAuthHeaders() }).catch(() => ({ data: { stamp: null } })),
         axios.get(`${API}/admin/council-logo`, { headers: getAuthHeaders() }).catch(() => ({ data: { logo: null } })),
         axios.get(`${API}/admin/reports/by-clerk`, { headers: getAuthHeaders() }).catch(() => ({ data: [] })),
-        axios.get(`${API}/admin/year-sequences`, { headers: getAuthHeaders() }).catch(() => ({ data: [] }))
+        axios.get(`${API}/admin/year-sequences`, { headers: getAuthHeaders() }).catch(() => ({ data: [] })),
+        axios.get(`${API}/admin/pending-registrations`, { headers: getAuthHeaders() }).catch(() => ({ data: [] }))
       ]);
       setStats(statsRes.data);
       setEmployees(employeesRes.data);
@@ -132,6 +133,7 @@ const AdminDashboard = () => {
       setCouncilLogo(logoRes.data.logo);
       setClerkStats(clerkStatsRes.data);
       setYearSequences(yearSeqRes.data);
+      setPendingRegistrations(pendingRegsRes.data);
     } catch (error) {
       toast.error("שגיאה בטעינת הנתונים");
     } finally {
