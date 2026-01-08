@@ -1,11 +1,10 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import axios from "axios";
 import { useAuth } from "../context/AuthContext";
 import { Button } from "../components/ui/button";
-import { Card } from "../components/ui/card";
 import { toast } from "sonner";
-import { ArrowRight, Download, Printer, FileText, X, ZoomIn, ZoomOut } from "lucide-react";
+import { ArrowRight, Download, Printer, FileText, ZoomIn, ZoomOut } from "lucide-react";
 import { motion } from "framer-motion";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
@@ -18,7 +17,6 @@ const CertificateView = () => {
   const [certificateHtml, setCertificateHtml] = useState(null);
   const [loading, setLoading] = useState(true);
   const [zoom, setZoom] = useState(100);
-  const iframeRef = useRef(null);
 
   useEffect(() => {
     fetchCertificate();
