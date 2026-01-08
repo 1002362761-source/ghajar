@@ -45,8 +45,10 @@ import { toast } from "sonner";
 import { 
   Building2, LogOut, Users, FileText, Clock, CheckCircle, XCircle, 
   Plus, Trash2, ClipboardList, BarChart3, Eye, Upload, Pen, Stamp, Image, Edit,
-  Download, Calendar, RefreshCw, TrendingUp, ArrowUpDown, UserPlus, UserCheck, UserX, FileSpreadsheet
+  Download, Calendar, RefreshCw, TrendingUp, ArrowUpDown, UserPlus, UserCheck, UserX, FileSpreadsheet,
+  Bell, Settings, Mail, MessageCircle
 } from "lucide-react";
+import { Switch } from "../components/ui/switch";
 import { motion } from "framer-motion";
 
 const API = `${process.env.REACT_APP_BACKEND_URL}/api`;
