@@ -64,6 +64,7 @@ class UserBase(BaseModel):
     residence_end_date: Optional[str] = None  # תאריך עזיבה או None ל"עד בכלל"
     role: str = "resident"  # resident, clerk, admin
     is_verified: bool = False
+    is_approved: bool = False  # New: requires clerk/admin approval
     created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))
 
 class UserCreate(BaseModel):
