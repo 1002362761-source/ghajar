@@ -125,13 +125,30 @@ function AppRoutes() {
   );
 }
 
+// App wrapper with PWA components
+function AppContent() {
+  const { user, getAuthHeaders } = useAuth();
+  
+  useEffect(() => {
+    registerServiceWorker();
+  }, []);
+  
+  return (
+    <>
+      <AppRoutes />
+      <InstallPrompt />
+      <PushNotificationManager user={user} getAuthHeaders={getAuthHeaders} />
+      <Toaster position="top-center" richColors />
+    </>
+  );
+}
+
 function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
         <div className="App min-h-screen bg-background" dir="rtl">
-          <AppRoutes />
-          <Toaster position="top-center" richColors />
+          <AppContent />
         </div>
       </AuthProvider>
     </BrowserRouter>
