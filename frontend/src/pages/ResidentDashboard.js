@@ -241,16 +241,12 @@ const ResidentDashboard = () => {
                                 צפייה
                               </Button>
                             </Link>
-                            <a 
-                              href={`${API}/certificate/${request.id}/pdf`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            >
+                            <Link to={`/certificate/${request.id}`}>
                               <Button size="sm" data-testid={`download-certificate-${request.id}`}>
                                 <Download className="h-4 w-4 ml-1" />
                                 הורדה
                               </Button>
-                            </a>
+                            </Link>
                           </div>
                         )}
                       </div>
