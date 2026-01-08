@@ -218,7 +218,8 @@ async def register(data: UserCreate):
         birth_year=data.birth_year,
         address=data.address,
         residence_start_date=data.residence_start_date,
-        residence_end_date=data.residence_end_date
+        residence_end_date=data.residence_end_date,
+        is_approved=False  # Residents need approval
     )
     
     user_dict = user.model_dump()
@@ -231,9 +232,10 @@ async def register(data: UserCreate):
     verification_code = "123456"  # In production, send via WhatsApp
     
     return {
-        "message": "נרשמת בהצלחה! קוד אימות נשלח ל-WhatsApp",
+        "message": "נרשמת בהצלחה! הרישום שלך ממתין לאישור מהמועצה. תקבל הודעה כאשר הרישום יאושר.",
         "verification_code": verification_code,  # Remove in production
-        "user_id": user.id
+        "user_id": user.id,
+        "pending_approval": True
     }
 
 @api_router.post("/auth/verify")
