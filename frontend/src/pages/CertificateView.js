@@ -187,19 +187,8 @@ const CertificateView = () => {
                 width: '210mm', 
                 minHeight: '297mm',
               }}
-            >
-              <iframe
-                ref={iframeRef}
-                srcDoc={certificateHtml}
-                title="Certificate Preview"
-                className="w-full h-full border-0"
-                style={{ 
-                  width: '210mm', 
-                  height: '297mm',
-                  pointerEvents: 'none'
-                }}
-              />
-            </div>
+              dangerouslySetInnerHTML={{ __html: certificateHtml }}
+            />
           ) : (
             <div className="bg-white shadow-2xl flex items-center justify-center" style={{ width: '210mm', height: '297mm' }}>
               <div className="text-center text-slate-400">
@@ -226,7 +215,7 @@ const CertificateView = () => {
         </span>
         <span className="text-slate-500">|</span>
         <span>
-          <strong>אושר ע"י:</strong> {certificate.processed_by_name}
+          <strong>אושר ע&quot;י:</strong> {certificate.processed_by_name}
         </span>
       </div>
     </div>
