@@ -634,6 +634,307 @@ class GhajarAPITester:
             self.log_test("Certificate PDF HTML generation", False, f"Status: {status}, Response: {response}")
             return False
 
+    def test_registration_approval_workflow(self):
+        """Test complete registration approval workflow"""
+        print("\n🔐 Testing Registration Approval Workflow...")
+        
+        if not self.admin_token:
+            self.log_test("Registration approval workflow", False, "No admin token")
+            return False
+        
+        # Step 1: Register a new resident (should return pending_approval: true)
+        timestamp = int(time.time())
+        test_resident = {
+            "id_number": f"999999{timestamp % 1000:03d}",
+            "full_name": "מוחמד אחמד",
+            "phone": "050-9876543",
+            "email": f"pending{timestamp}@example.com",
+            "birth_year": 1990,
+            "address": "רחוב השלום 10",
+            "residence_start_date": "2023-01-01",
+            "residence_end_date": None,
+            "password": "pending123"
+        }
+        
+        success, response, status = self.make_request(
+            'POST', 'auth/register',
+            data=test_resident,
+            expected_status=200
+        )
+        
+        if not success or not response.get('pending_approval'):
+            self.log_test("Registration approval workflow - Step 1", False, f"Registration should return pending_approval: true. Status: {status}, Response: {response}")
+            return False
+        
+        self.pending_resident_data = test_resident
+        self.pending_user_id = response.get('user_id')
+        self.log_test("Registration approval workflow - Step 1", True, "New resident registered with pending approval")
+        
+        # Step 2: Try to login with new resident (should fail with 403)
+        success, response, status = self.make_request(
+            'POST', 'auth/login',
+            data={
+                "id_number": test_resident["id_number"],
+                "password": test_resident["password"]
+            },
+            expected_status=403
+        )
+        
+        if status != 403:
+            self.log_test("Registration approval workflow - Step 2", False, f"Login should fail with 403. Got status: {status}")
+            return False
+        
+        if "ממתין לאישור" not in str(response.get('detail', '')):
+            self.log_test("Registration approval workflow - Step 2", False, f"Should get 'waiting for approval' message. Got: {response}")
+            return False
+        
+        self.log_test("Registration approval workflow - Step 2", True, "Login correctly blocked for unapproved resident")
+        
+        # Step 3: Get pending registrations list
+        success, pending_registrations, status = self.make_request(
+            'GET', 'admin/pending-registrations',
+            token=self.admin_token
+        )
+        
+        if not success:
+            self.log_test("Registration approval workflow - Step 3", False, f"Failed to get pending registrations. Status: {status}")
+            return False
+        
+        # Find our test resident in the list
+        found_pending = False
+        for reg in pending_registrations:
+            if reg.get('id_number') == test_resident['id_number']:
+                found_pending = True
+                break
+        
+        if not found_pending:
+            self.log_test("Registration approval workflow - Step 3", False, "Test resident not found in pending registrations")
+            return False
+        
+        self.log_test("Registration approval workflow - Step 3", True, f"Found {len(pending_registrations)} pending registrations including test resident")
+        
+        # Step 4: Approve the registration
+        success, response, status = self.make_request(
+            'POST', f'admin/registrations/{self.pending_user_id}/approve',
+            token=self.admin_token
+        )
+        
+        if not success:
+            self.log_test("Registration approval workflow - Step 4", False, f"Failed to approve registration. Status: {status}, Response: {response}")
+            return False
+        
+        self.log_test("Registration approval workflow - Step 4", True, "Registration approved successfully")
+        
+        # Step 5: Try to login with approved resident (should succeed now)
+        success, response, status = self.make_request(
+            'POST', 'auth/login',
+            data={
+                "id_number": test_resident["id_number"],
+                "password": test_resident["password"]
+            },
+            expected_status=200
+        )
+        
+        if not success or 'token' not in response:
+            self.log_test("Registration approval workflow - Step 5", False, f"Login should succeed after approval. Status: {status}, Response: {response}")
+            return False
+        
+        self.log_test("Registration approval workflow - Step 5", True, "Login successful after approval")
+        
+        return True
+
+    def test_registration_rejection_workflow(self):
+        """Test registration rejection workflow"""
+        print("\n❌ Testing Registration Rejection Workflow...")
+        
+        if not self.admin_token:
+            self.log_test("Registration rejection workflow", False, "No admin token")
+            return False
+        
+        # Step 1: Register a new resident for rejection test
+        timestamp = int(time.time())
+        test_resident = {
+            "id_number": f"888888{timestamp % 1000:03d}",
+            "full_name": "עלי חסן",
+            "phone": "050-8888888",
+            "email": f"reject{timestamp}@example.com",
+            "birth_year": 1985,
+            "address": "רחוב הזית 5",
+            "residence_start_date": "2023-01-01",
+            "residence_end_date": None,
+            "password": "reject123"
+        }
+        
+        success, response, status = self.make_request(
+            'POST', 'auth/register',
+            data=test_resident,
+            expected_status=200
+        )
+        
+        if not success:
+            self.log_test("Registration rejection workflow", False, f"Failed to register test resident. Status: {status}")
+            return False
+        
+        user_id = response.get('user_id')
+        
+        # Step 2: Reject the registration with reason
+        reject_data = {
+            "reason": "מסמכים לא תקינים - נדרש לעדכן כתובת בתעודת זהות"
+        }
+        
+        success, response, status = self.make_request(
+            'POST', f'admin/registrations/{user_id}/reject',
+            data=reject_data,
+            token=self.admin_token
+        )
+        
+        if not success:
+            self.log_test("Registration rejection workflow", False, f"Failed to reject registration. Status: {status}, Response: {response}")
+            return False
+        
+        self.log_test("Registration rejection workflow", True, "Registration rejected successfully with reason")
+        
+        # Step 3: Verify user is deleted from system
+        success, response, status = self.make_request(
+            'POST', 'auth/login',
+            data={
+                "id_number": test_resident["id_number"],
+                "password": test_resident["password"]
+            },
+            expected_status=401  # Should fail because user is deleted
+        )
+        
+        if status == 401:
+            self.log_test("Registration rejection workflow - Cleanup", True, "Rejected user correctly removed from system")
+            return True
+        else:
+            self.log_test("Registration rejection workflow - Cleanup", False, f"Rejected user still exists. Status: {status}")
+            return False
+
+    def test_excel_import_template(self):
+        """Test Excel import template download"""
+        print("\n📊 Testing Excel Import Template Download...")
+        
+        if not self.admin_token:
+            self.log_test("Excel import template", False, "No admin token")
+            return False
+        
+        # Test template download endpoint
+        url = f"{self.base_url}/admin/export-template"
+        headers = {'Authorization': f'Bearer {self.admin_token}'}
+        
+        try:
+            response = requests.get(url, headers=headers, timeout=10)
+            
+            if response.status_code == 200:
+                # Check if response is Excel file
+                content_type = response.headers.get('content-type', '')
+                if 'spreadsheet' in content_type or 'excel' in content_type:
+                    self.log_test("Excel import template", True, f"Template downloaded successfully. Content-Type: {content_type}")
+                    return True
+                else:
+                    self.log_test("Excel import template", False, f"Invalid content type: {content_type}")
+                    return False
+            else:
+                self.log_test("Excel import template", False, f"Status: {response.status_code}")
+                return False
+        except Exception as e:
+            self.log_test("Excel import template", False, f"Exception: {str(e)}")
+            return False
+
+    def test_excel_import_residents(self):
+        """Test importing residents from Excel"""
+        print("\n📥 Testing Excel Import Residents...")
+        
+        if not self.admin_token:
+            self.log_test("Excel import residents", False, "No admin token")
+            return False
+        
+        # Create a simple Excel file content in base64 for testing
+        # This simulates an Excel file with resident data
+        import base64
+        from openpyxl import Workbook
+        from io import BytesIO
+        
+        # Create test Excel file
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "תושבים"
+        
+        # Headers
+        headers = ["תעודת זהות", "שם מלא", "טלפון", "אימייל", "כתובת", "שנת לידה"]
+        for col, header in enumerate(headers, 1):
+            ws.cell(row=1, column=col, value=header)
+        
+        # Test data
+        timestamp = int(time.time())
+        test_residents = [
+            [f"11111{timestamp % 10000:04d}", "יוסף כהן", "050-1111111", f"yosef{timestamp}@example.com", "רחוב הדקל 1", 1980],
+            [f"22222{timestamp % 10000:04d}", "מרים לוי", "052-2222222", f"miriam{timestamp}@example.com", "רחוב הזית 2", 1985],
+            [f"33333{timestamp % 10000:04d}", "אחמד עלי", "054-3333333", f"ahmad{timestamp}@example.com", "רחוב השלום 3", 1990]
+        ]
+        
+        for row_num, resident_data in enumerate(test_residents, 2):
+            for col, value in enumerate(resident_data, 1):
+                ws.cell(row=row_num, column=col, value=value)
+        
+        # Save to BytesIO and encode to base64
+        excel_buffer = BytesIO()
+        wb.save(excel_buffer)
+        excel_buffer.seek(0)
+        excel_base64 = base64.b64encode(excel_buffer.getvalue()).decode()
+        
+        # Test import
+        success, response, status = self.make_request(
+            'POST', 'admin/import-residents',
+            data={"file_data": excel_base64},
+            token=self.admin_token
+        )
+        
+        if success:
+            success_count = response.get('success_count', 0)
+            error_count = response.get('error_count', 0)
+            
+            if success_count > 0:
+                self.log_test("Excel import residents", True, f"Imported {success_count} residents successfully, {error_count} errors")
+                self.imported_residents = test_residents  # Store for verification
+                return True
+            else:
+                self.log_test("Excel import residents", False, f"No residents imported. Errors: {response.get('errors', [])}")
+                return False
+        else:
+            self.log_test("Excel import residents", False, f"Status: {status}, Response: {response}")
+            return False
+
+    def test_stats_with_pending_registrations(self):
+        """Test admin stats includes pending_registrations count"""
+        print("\n📈 Testing Stats with Pending Registrations...")
+        
+        if not self.admin_token:
+            self.log_test("Stats with pending registrations", False, "No admin token")
+            return False
+        
+        success, response, status = self.make_request(
+            'GET', 'admin/stats',
+            token=self.admin_token
+        )
+        
+        if success:
+            required_fields = ['total_requests', 'pending', 'approved', 'rejected', 'total_residents', 'total_employees', 'pending_registrations']
+            has_all_fields = all(field in response for field in required_fields)
+            
+            if has_all_fields:
+                pending_registrations = response.get('pending_registrations', 0)
+                self.log_test("Stats with pending registrations", True, f"Stats include pending_registrations: {pending_registrations}")
+                return True
+            else:
+                missing_fields = [field for field in required_fields if field not in response]
+                self.log_test("Stats with pending registrations", False, f"Missing fields: {missing_fields}")
+                return False
+        else:
+            self.log_test("Stats with pending registrations", False, f"Status: {status}")
+            return False
+
     def run_all_tests(self):
         """Run all backend tests"""
         print("🚀 Starting Ghajar Council Certificate System Backend Tests")
