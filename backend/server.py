@@ -540,6 +540,7 @@ async def get_stats(user: dict = Depends(require_admin)):
     rejected = await db.requests.count_documents({"status": "rejected"})
     total_residents = await db.users.count_documents({"role": "resident"})
     total_employees = await db.users.count_documents({"role": {"$in": ["clerk", "admin"]}})
+    pending_registrations = await db.users.count_documents({"role": "resident", "is_approved": False})
     
     return {
         "total_requests": total_requests,
@@ -547,8 +548,245 @@ async def get_stats(user: dict = Depends(require_admin)):
         "approved": approved,
         "rejected": rejected,
         "total_residents": total_residents,
-        "total_employees": total_employees
+        "total_employees": total_employees,
+        "pending_registrations": pending_registrations
     }
+
+# ============== REGISTRATION APPROVAL ==============
+
+@api_router.get("/admin/pending-registrations")
+async def get_pending_registrations(user: dict = Depends(require_clerk_or_admin)):
+    """Get all pending resident registrations"""
+    registrations = await db.users.find(
+        {"role": "resident", "is_approved": False},
+        {"_id": 0, "password_hash": 0}
+    ).sort("created_at", -1).to_list(500)
+    return registrations
+
+@api_router.post("/admin/registrations/{user_id}/approve")
+async def approve_registration(user_id: str, user: dict = Depends(require_clerk_or_admin)):
+    """Approve a resident registration"""
+    resident = await db.users.find_one({"id": user_id, "role": "resident"}, {"_id": 0})
+    if not resident:
+        raise HTTPException(status_code=404, detail="תושב לא נמצא")
+    
+    if resident.get("is_approved"):
+        raise HTTPException(status_code=400, detail="תושב זה כבר מאושר")
+    
+    await db.users.update_one(
+        {"id": user_id},
+        {"$set": {
+            "is_approved": True,
+            "approved_by": user["id"],
+            "approved_by_name": user["full_name"],
+            "approved_at": datetime.now(timezone.utc).isoformat()
+        }}
+    )
+    
+    # Send email notification
+    if resident.get("email"):
+        subject = "הרישום שלך אושר - מועצה מקומית כפר ע'ג'ר"
+        html_content = f"""
+        <!DOCTYPE html>
+        <html dir="rtl" lang="he">
+        <head><meta charset="UTF-8"></head>
+        <body style="font-family: Arial, sans-serif; direction: rtl; text-align: right; padding: 20px;">
+            <div style="max-width: 600px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px;">
+                <h2 style="color: #0f766e;">מועצה מקומית כפר ע'ג'ר</h2>
+                <h3>הרישום שלך אושר!</h3>
+                <p>שלום {resident['full_name']},</p>
+                <p>אנו שמחים להודיע לך שהרישום שלך למערכת אושר בהצלחה.</p>
+                <p>כעת תוכל להתחבר למערכת ולהגיש בקשות לאישורי תושבות.</p>
+                <div style="background: #f0fdf9; border: 1px solid #0f766e; border-radius: 4px; padding: 15px; margin: 20px 0;">
+                    <p><strong>אושר על ידי:</strong> {user['full_name']}</p>
+                    <p><strong>תאריך אישור:</strong> {datetime.now().strftime('%d/%m/%Y')}</p>
+                </div>
+                <hr style="border-color: #e5e7eb;">
+                <p style="font-size: 12px; color: #666;">מועצה מקומית כפר ע'ג'ר | רמת הגולן</p>
+            </div>
+        </body>
+        </html>
+        """
+        await send_email_notification(resident["email"], subject, html_content)
+    
+    return {"message": f"הרישום של {resident['full_name']} אושר בהצלחה"}
+
+class RejectRegistrationData(BaseModel):
+    reason: str
+
+@api_router.post("/admin/registrations/{user_id}/reject")
+async def reject_registration(user_id: str, data: RejectRegistrationData, user: dict = Depends(require_clerk_or_admin)):
+    """Reject a resident registration"""
+    resident = await db.users.find_one({"id": user_id, "role": "resident"}, {"_id": 0})
+    if not resident:
+        raise HTTPException(status_code=404, detail="תושב לא נמצא")
+    
+    # Send rejection email before deleting
+    if resident.get("email"):
+        subject = "הרישום שלך נדחה - מועצה מקומית כפר ע'ג'ר"
+        html_content = f"""
+        <!DOCTYPE html>
+        <html dir="rtl" lang="he">
+        <head><meta charset="UTF-8"></head>
+        <body style="font-family: Arial, sans-serif; direction: rtl; text-align: right; padding: 20px;">
+            <div style="max-width: 600px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 8px; padding: 20px;">
+                <h2 style="color: #dc2626;">מועצה מקומית כפר ע'ג'ר</h2>
+                <h3>הרישום שלך נדחה</h3>
+                <p>שלום {resident['full_name']},</p>
+                <p>לצערנו, בקשת הרישום שלך למערכת נדחתה.</p>
+                <div style="background: #fef2f2; border: 1px solid #dc2626; border-radius: 4px; padding: 15px; margin: 20px 0;">
+                    <p><strong>סיבת הדחייה:</strong> {data.reason}</p>
+                </div>
+                <p>ניתן ליצור קשר עם המועצה לבירור נוסף.</p>
+                <hr style="border-color: #e5e7eb;">
+                <p style="font-size: 12px; color: #666;">מועצה מקומית כפר ע'ג'ר | רמת הגולן</p>
+            </div>
+        </body>
+        </html>
+        """
+        await send_email_notification(resident["email"], subject, html_content)
+    
+    # Delete the rejected user
+    await db.users.delete_one({"id": user_id})
+    
+    return {"message": f"הרישום של {resident['full_name']} נדחה ונמחק מהמערכת"}
+
+# ============== IMPORT RESIDENTS FROM EXCEL ==============
+
+from openpyxl import load_workbook
+
+class ImportResult(BaseModel):
+    success_count: int
+    error_count: int
+    errors: List[str]
+
+@api_router.post("/admin/import-residents")
+async def import_residents_from_excel(file_data: str = None, user: dict = Depends(require_admin)):
+    """Import residents from Excel file (base64 encoded)"""
+    if not file_data:
+        raise HTTPException(status_code=400, detail="נדרש קובץ Excel")
+    
+    try:
+        # Decode base64 file
+        import base64
+        file_bytes = base64.b64decode(file_data.split(",")[1] if "," in file_data else file_data)
+        
+        # Load workbook
+        wb = load_workbook(filename=BytesIO(file_bytes))
+        ws = wb.active
+        
+        # Expected columns: תעודת זהות, שם מלא, טלפון, אימייל, כתובת, שנת לידה
+        # First row is headers
+        success_count = 0
+        error_count = 0
+        errors = []
+        
+        for row_num, row in enumerate(ws.iter_rows(min_row=2, values_only=True), start=2):
+            if not row[0]:  # Skip empty rows
+                continue
+            
+            try:
+                id_number = str(row[0]).strip()
+                full_name = str(row[1]).strip() if row[1] else ""
+                phone = str(row[2]).strip() if row[2] else ""
+                email = str(row[3]).strip() if row[3] else None
+                address = str(row[4]).strip() if row[4] else ""
+                birth_year = int(row[5]) if row[5] else 1990
+                
+                if not id_number or not full_name or not phone:
+                    errors.append(f"שורה {row_num}: חסרים שדות חובה (ת.ז, שם, טלפון)")
+                    error_count += 1
+                    continue
+                
+                # Check if user already exists
+                existing = await db.users.find_one({"id_number": id_number})
+                if existing:
+                    errors.append(f"שורה {row_num}: תושב עם ת.ז {id_number} כבר קיים במערכת")
+                    error_count += 1
+                    continue
+                
+                # Generate password from last 4 digits of ID
+                password = id_number[-4:] if len(id_number) >= 4 else id_number
+                
+                # Create user
+                new_user = {
+                    "id": str(uuid.uuid4()),
+                    "id_number": id_number,
+                    "full_name": full_name,
+                    "phone": phone,
+                    "email": email if email and "@" in email else None,
+                    "birth_year": birth_year,
+                    "address": address,
+                    "residence_start_date": datetime.now().strftime("%Y-%m-%d"),
+                    "residence_end_date": None,
+                    "role": "resident",
+                    "is_verified": True,
+                    "is_approved": True,  # Auto-approved when imported
+                    "password_hash": hash_password(password),
+                    "created_at": datetime.now(timezone.utc).isoformat(),
+                    "imported_by": user["id"],
+                    "imported_at": datetime.now(timezone.utc).isoformat()
+                }
+                
+                await db.users.insert_one(new_user)
+                success_count += 1
+                
+            except Exception as e:
+                errors.append(f"שורה {row_num}: שגיאה - {str(e)}")
+                error_count += 1
+        
+        return {
+            "message": f"הייבוא הושלם: {success_count} תושבים יובאו בהצלחה",
+            "success_count": success_count,
+            "error_count": error_count,
+            "errors": errors[:20]  # Limit errors shown
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f"שגיאה בקריאת הקובץ: {str(e)}")
+
+@api_router.get("/admin/export-template")
+async def export_import_template(user: dict = Depends(require_admin)):
+    """Export Excel template for importing residents"""
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "תושבים"
+    
+    # Headers
+    headers = ["תעודת זהות", "שם מלא", "טלפון", "אימייל", "כתובת", "שנת לידה"]
+    header_fill = PatternFill(start_color="0f766e", end_color="0f766e", fill_type="solid")
+    header_font = Font(bold=True, color="FFFFFF")
+    
+    for col, header in enumerate(headers, 1):
+        cell = ws.cell(row=1, column=col, value=header)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal='center')
+    
+    # Example row
+    example = ["123456789", "ישראל ישראלי", "0501234567", "israel@email.com", "רחוב הראשי 1", 1985]
+    for col, value in enumerate(example, 1):
+        ws.cell(row=2, column=col, value=value)
+    
+    # Adjust column widths
+    ws.column_dimensions['A'].width = 15
+    ws.column_dimensions['B'].width = 20
+    ws.column_dimensions['C'].width = 15
+    ws.column_dimensions['D'].width = 25
+    ws.column_dimensions['E'].width = 20
+    ws.column_dimensions['F'].width = 12
+    
+    ws.sheet_view.rightToLeft = True
+    
+    excel_buffer = BytesIO()
+    wb.save(excel_buffer)
+    excel_buffer.seek(0)
+    
+    return StreamingResponse(
+        excel_buffer,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": "attachment; filename=import_template.xlsx"}
+    )
 
 # ============== CERTIFICATE PDF ==============
 
