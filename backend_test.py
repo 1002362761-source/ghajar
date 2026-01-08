@@ -39,10 +39,10 @@ class GhajarAPITester:
             "timestamp": datetime.now().isoformat()
         })
 
-    def make_request(self, method, endpoint, data=None, token=None, expected_status=200):
+    def make_request(self, method, endpoint, data=None, token=None, expected_status=200, form_data=False):
         """Make HTTP request with error handling"""
         url = f"{self.base_url}/{endpoint}"
-        headers = {'Content-Type': 'application/json'}
+        headers = {}
         if token:
             headers['Authorization'] = f'Bearer {token}'
 
@@ -50,8 +50,13 @@ class GhajarAPITester:
             if method == 'GET':
                 response = requests.get(url, headers=headers, timeout=10)
             elif method == 'POST':
-                response = requests.post(url, json=data, headers=headers, timeout=10)
+                if form_data:
+                    response = requests.post(url, data=data, headers=headers, timeout=10)
+                else:
+                    headers['Content-Type'] = 'application/json'
+                    response = requests.post(url, json=data, headers=headers, timeout=10)
             elif method == 'PUT':
+                headers['Content-Type'] = 'application/json'
                 response = requests.put(url, json=data, headers=headers, timeout=10)
             elif method == 'DELETE':
                 response = requests.delete(url, headers=headers, timeout=10)
