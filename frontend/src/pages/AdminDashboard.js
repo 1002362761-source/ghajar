@@ -641,14 +641,33 @@ const AdminDashboard = () => {
                 <p className="text-xs opacity-70">עובדים</p>
               </CardContent>
             </Card>
+            {/* Pending Registrations Card */}
+            {stats?.pending_registrations > 0 && (
+              <Card className="bg-purple-600 text-white col-span-2 md:col-span-1">
+                <CardContent className="p-4 text-center">
+                  <UserPlus className="h-6 w-6 mx-auto mb-2 opacity-80" />
+                  <p className="text-2xl font-bold">{stats?.pending_registrations || 0}</p>
+                  <p className="text-xs opacity-70">רישומים ממתינים</p>
+                </CardContent>
+              </Card>
+            )}
           </div>
 
           {/* Tabs */}
           <Tabs defaultValue="employees" className="space-y-4">
-            <TabsList className="grid w-full max-w-3xl grid-cols-4">
+            <TabsList className="grid w-full max-w-4xl grid-cols-5">
               <TabsTrigger value="employees" data-testid="employees-tab">
                 <Users className="h-4 w-4 ml-2" />
                 ניהול עובדים
+              </TabsTrigger>
+              <TabsTrigger value="registrations" data-testid="registrations-tab" className="relative">
+                <UserPlus className="h-4 w-4 ml-2" />
+                רישומים חדשים
+                {pendingRegistrations.length > 0 && (
+                  <span className="absolute -top-1 -right-1 bg-red-500 text-white text-xs rounded-full h-5 w-5 flex items-center justify-center">
+                    {pendingRegistrations.length}
+                  </span>
+                )}
               </TabsTrigger>
               <TabsTrigger value="stamps" data-testid="stamps-tab">
                 <Stamp className="h-4 w-4 ml-2" />
